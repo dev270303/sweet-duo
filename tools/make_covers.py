@@ -7,7 +7,6 @@ ludo-square-800x800.png. Board geometry and colours match ludo.html. The top-lef
 corner is kept free of the title, because CrazyGames puts its labels there.
 """
 import math
-import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -236,14 +235,16 @@ def title(text_size, tagline=None):
         tb = tf.getbbox(tagline)
         ty = int(text_size * 0.08) + th + depth + int(text_size * 0.16)
         d.text(((W - (tb[2] - tb[0])) // 2 - tb[0], ty - tb[1]), tagline, font=tf, fill=rgb('#f4f1ea'))
+        im.info['tag_y'] = ty - int(text_size * 0.06)
     return im
 
 
-def scene(W, H, layout):
-    SS = 2                                   # supersample for smooth edges
-    w, h = W * SS, H * SS
-    im = background(w, h)
-    rnd = random.Random(7)
+# tokens on the track in the cover: (colour, absolute TRACK index). Two more per colour wait in base slots 1 and 2.
+TOKENS0 = [(0, 4), (0, 10), (1, 15), (1, 22), (2, 30), (2, 33), (3, 43), (3, 48)]
+
+
+def params(w, h, layout):
+    """Positions and sizes for one layout at pixel size w x h."""
     if layout == 'landscape':
         bsize, bc, ang = int(h * 0.76), (int(w * 0.275), int(h * 0.52)), -9
         tsize, tc, tag = int(h * 0.25), (int(w * 0.745), int(h * 0.58)), 'Play online with friends'
@@ -256,12 +257,20 @@ def scene(W, H, layout):
         bsize, bc, ang = int(w * 0.6), (int(w * 0.46), int(h * 0.385)), -8
         tsize, tc, tag = int(w * 0.215), (int(w * 0.5), int(h * 0.855)), None
         dsz, dc, dang = int(w * 0.17), (int(w * 0.84), int(h * 0.17)), 18
+    return dict(bsize=bsize, bc=bc, ang=ang, tsize=tsize, tc=tc, tag=tag, dsz=dsz, dc=dc, dang=dang)
+
+
+def scene(W, H, layout):
+    SS = 2                                   # supersample for smooth edges
+    w, h = W * SS, H * SS
+    im = background(w, h)
+    P = params(w, h, layout)
+    bsize, bc, ang, tsize, tc, tag, dsz, dc, dang = (P[k] for k in ('bsize', 'bc', 'ang', 'tsize', 'tc', 'tag', 'dsz', 'dc', 'dang'))
 
     b = board(bsize)
     # tokens on the board, positioned in board coordinates before rotating
     c = bsize / 15.0
-    placed = [(0, 4), (0, 10), (1, 19), (1, 22), (2, 30), (2, 33), (3, 43), (3, 48)]
-    for col, ti in placed:
+    for col, ti in TOKENS0:
         r, cc = TRACK[ti]
         t = token(c * 0.42, col)
         b.alpha_composite(t, (int((cc + .5) * c - t.width / 2), int((r + .5) * c - t.height / 2)))
