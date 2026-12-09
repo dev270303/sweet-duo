@@ -278,7 +278,7 @@
         close() { dead = true; if (attempt) attempt.cancel(); try { conn && conn.close(); } catch (e) {} try { peer.destroy(); } catch (e) {} }
       };
     },
-    shareUrl(code) { const u = new URL(location.href); u.search = '?room=' + code; u.hash = ''; return u.toString(); },
+    shareUrl(code) { const cg = window.CG && CG.inviteUrl(code); if (cg) return cg; const u = new URL(location.href); u.search = '?room=' + code; u.hash = ''; return u.toString(); },
     param() { const r = new URLSearchParams(location.search).get('room'); return r ? r.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) : null; },
     clearParam() { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   };
@@ -460,7 +460,7 @@
               const i = t.peers.get(peer);
               if (i != null) {
                 const s = t.seats[i];
-                s.name = Kit.clean(msg.name).slice(0, 16) || 'Friend';
+                s.name = (window.Social && Social.filter ? Social.filter(msg.name) : Kit.clean(msg.name)).slice(0, 16) || 'Friend';
                 s.avatar = window.Social && Social.AVATARS.includes(msg.avatar) ? msg.avatar : '🙂';
                 s.sid = String(msg.sid || '').slice(0, 32) || ('p' + i);
                 if (t.g) { t.room.broadcast({ t: 'seats', seats: pubSeats() }); if (cfg.onSeats) cfg.onSeats(); } else sendRoom();

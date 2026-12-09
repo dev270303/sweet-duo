@@ -11,6 +11,7 @@
 <script src="net.js"></script>
 <script src="kit.js"></script>
 <script src="social.js"></script>
+<script src="crazy.js"></script>
 <style>
   :root {
     --bg: #0b1020; --panel: #141a2e; --panel-2: #1b2340; --ink: #f4f1ea; --muted: #9ba3bb; --line: #27304f;
@@ -469,10 +470,13 @@
     botDelay: g => g.phase === 'roll' ? 650 + Math.random() * 450 : 450 + Math.random() * 400,
     onScreen(name, msg) {
       ['lobby', 'room', 'game'].forEach(s => $(s).classList.toggle('hidden', s !== name));
+      if (name === 'game') { CG.gameplayStart(); if (table && table.mode !== 'local' && table.code) CG.room(table.code, false); }   // seats are final once play starts
+      else CG.gameplayStop();
+      if (name === 'lobby') CG.room(null);
       if (name === 'lobby') { $('lobbyMsg').textContent = msg || ''; $('resultModal').classList.add('hidden'); st = null; disp = null; paintLobby(); }
       window.scrollTo(0, 0);
     },
-    onRoom: paintRoom,
+    onRoom(info) { paintRoom(info); CG.room(info.code, info.seats.some(s => s.kind === 'open')); },
     onBegin() { st = null; disp = null; $('resultModal').classList.add('hidden'); $('tokens').innerHTML = ''; },
     onJoinStatus(text) { $('lobbyMsg').textContent = text; },
     onSeats() { if (st) paintPlates(st); },
@@ -938,6 +942,7 @@
     $('againBtn').textContent = table.mode === 'guest' ? 'Ask for a rematch' : 'Play again';
     $('resultModal').classList.remove('hidden');
     $('resultModal').querySelector('.sheet').animate([{ transform: 'scale(.85) translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+    CG.gameplayStop();
     if (iWon) { Kit.confetti(); Kit.sfx.win(); } else if (table.mode !== 'local') Kit.sfx.lose();
   }
   $('againBtn').onclick = () => {
@@ -950,9 +955,22 @@
   Kit.soundButton($('soundBtn'));
 
   /* ---------- open a shared link ---------- */
+  function joinCode(c) {
+    setTab('online'); $('codeInput').value = c;
+    if (Kit.Room.available()) { $('lobbyMsg').textContent = 'Joining ' + c + '…'; table.join(c); }
+  }
   const code = Kit.Room.param();
-  if (code) { setTab('online'); $('codeInput').value = code; if (Kit.Room.available()) { $('lobbyMsg').textContent = 'Joining ' + code + '…'; table.join(code); } }
+  if (code) joinCode(code);
   if (!Kit.Room.available()) { $('createBtn').disabled = true; $('joinBtn').disabled = true; }
+
+  /* ---------- CrazyGames: invite links, "play with friends" and joining from an invite ---------- */
+  CG.ready.then(on => {
+    if (!on) return;
+    const invited = CG.inviteCode();
+    if (!code && invited) joinCode(invited);
+    else if (!code && CG.instantMultiplayer && Kit.Room.available()) { setTab('online'); table.host({ tokens: nTokens }, nPlayers); }
+    CG.onJoinRoom(c => { if (table.mode) table.leave(); joinCode(c); });
+  });
 })();
 </script>
 </body>

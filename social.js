@@ -45,6 +45,26 @@
     return p;
   }
   const clean = t => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+
+  /* ---------- profanity filter (chat text and player names) ----------
+     Masks whole words whose letters (after undoing common l33t swaps) are a bad word,
+     or start with one of the ROOTS (so "fuuuck", "shitty" are caught but "assist", "class" are not). */
+  const BAD = new Set(('ass arse asshole bastard bitch bollocks boob boobs cock crap cum cunt dick dildo douche fag faggot ' +
+    'fuck fucker fucking hoe jizz kike nazi nigga nigger penis piss porn prick pussy rape rapist retard shit slut spic ' +
+    'tit tits twat wank wanker whore chutiya madarchod behenchod bhenchod bhosdike gandu randi lund').split(' '));
+  const ROOTS = ['fuck', 'fuk', 'shit', 'cunt', 'bitch', 'nigg', 'fagg', 'whore', 'slut', 'wank', 'dildo', 'pussy', 'rapist', 'retard', 'madarchod', 'behenchod', 'bhenchod', 'bhosd', 'chutiy'];
+  const LEET = { '0': 'o', '1': 'i', '!': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '+': 't' };
+  const norm = w => w.toLowerCase().replace(/[01!34@5$7+]/g, c => LEET[c]).replace(/[^a-z]/g, '').replace(/(.)\1{2,}/g, '$1$1');
+  const isBad = w => {
+    const n = norm(w); if (n.length < 2) return false;
+    const n1 = n.replace(/(.)\1+/g, '$1');
+    return BAD.has(n) || BAD.has(n1) || ROOTS.some(r => n.startsWith(r) || n1.startsWith(r));
+  };
+  const filter = t => clean(t).replace(/[^\s]+/g, w => isBad(w) ? '*'.repeat(Math.min(8, w.length)) : w);
+
+  /* free-text chat can be switched off (e.g. CrazyGames' disableChat setting): quick phrases, emoji and reactions stay */
+  let freeChat = true;
+  const instances = [];
   const ME = loadProfile();
   ME.sid = 'p' + Math.random().toString(36).slice(2, 10);
   const profileListeners = [];
@@ -70,7 +90,7 @@
     wrap.querySelector('input').id = id; wrap.querySelector('label').setAttribute('for', id);
     const inp = wrap.querySelector('input'), pick = wrap.querySelector('.sx-pick');
     inp.value = ME.name === 'Player' ? '' : ME.name;
-    inp.addEventListener('input', () => { ME.name = clean(inp.value).slice(0, 16) || 'Player'; saveProfile(); });
+    inp.addEventListener('input', () => { ME.name = filter(inp.value).slice(0, 16) || 'Player'; saveProfile(); });
     AVATARS.forEach(a => {
       const b = h2('button'); b.type = 'button'; b.textContent = a; b.setAttribute('aria-label', 'Avatar ' + a);
       b.setAttribute('aria-pressed', a === ME.avatar ? 'true' : 'false');
@@ -224,6 +244,8 @@
       '<form class="sx-form" autocomplete="off"><input maxlength="200" placeholder="Message…" aria-label="Message" enterkeyhint="send">' +
       '<button type="submit" aria-label="Send">' + ICON_SEND + '</button></form>';
     const msgs = drawer.querySelector('.sx-msgs'), input = drawer.querySelector('input');
+    const paintFreeChat = () => { drawer.querySelector('.sx-form').style.display = freeChat ? '' : 'none'; };
+    paintFreeChat();
     const headAvs = drawer.querySelector('.sx-avs'), headName = drawer.querySelector('.sx-who b'), headSub = drawer.querySelector('.sx-who span');
 
     if (adopt) { /* the page owns the buttons */ }
@@ -393,15 +415,16 @@
       while (msgs.children.length > 160) msgs.firstChild.remove();
       msgs.scrollTop = msgs.scrollHeight;
     }
+    const allowed = (text, sid) => freeChat || QUICK.includes(text) || emojiOnly(text) || (sid !== me.sid && people.has(sid) && people.get(sid).bot);
     function sendChat(text) {
-      text = clean(text).slice(0, 200);
-      if (!text || mode === 'off') return;
+      text = filter(text).slice(0, 200);
+      if (!text || mode === 'off' || !allowed(text, me.sid)) return;
       addMsg(text, 'me', me.sid); tone(880, 1200, .06, 'sine', .05);
       if (mode === 'bot') botReply(text); else send({ t: 's:chat', sid: me.sid, text });
     }
     function gotChat(sid, text) {
-      text = clean(text).slice(0, 200);
-      if (!text) return;
+      text = filter(text).slice(0, 200);
+      if (!text || !allowed(text, sid)) return;
       stopTyping(sid);
       addMsg(text, 'them', sid);
       if (!open) { unread++; paintUnread(); chatBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 350 }); }
@@ -477,7 +500,7 @@
         switch (msg.t) {
           case 's:hello': {
             const known = people.has(sid);
-            people.set(sid, { name: clean(msg.name).slice(0, 16) || 'Friend', avatar: AVATARS.includes(msg.avatar) ? msg.avatar : (msg.bot && typeof msg.avatar === 'string' ? msg.avatar.slice(0, 4) : '🙂'), bot: !!msg.bot });
+            people.set(sid, { name: filter(msg.name).slice(0, 16) || 'Friend', avatar: AVATARS.includes(msg.avatar) ? msg.avatar : (msg.bot && typeof msg.avatar === 'string' ? msg.avatar.slice(0, 4) : '🙂'), bot: !!msg.bot });
             if (!known && !msg.bot) sys(avatarOf(sid) + ' ' + nameOf(sid) + ' joined');
             if (!msg.reply && !msg.bot) send({ t: 's:hello', sid: me.sid, name: me.name, avatar: me.avatar, reply: true });
             paintHead();
@@ -535,6 +558,7 @@
     function sys(text) { addMsg(text, 'sys'); }
     window.addEventListener('resize', () => bubbles.forEach((b, sid) => placeBubble(b, sid)));
     paintHead();
+    instances.push({ paintFreeChat });
     return api;
   }
 
@@ -569,6 +593,9 @@
     setMuted(m) { store.set('gameroom-muted', m ? '1' : '0'); if (window.Kit && Kit.setMuted) Kit.setMuted(m); },
     closeAll() { if (S) S.closeAll(); },
     get me() { return ME; },
+    setFreeChat(on) { freeChat = !!on; instances.forEach(i => i.paintFreeChat()); },
+    get freeChat() { return freeChat; },
+    filter,
     create, AVATARS, REACTS
   };
   window.Social = facade;
