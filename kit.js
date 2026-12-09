@@ -229,7 +229,7 @@
         code = code5();
         peer = new Peer(o.prefix + code);
         peer.on('open', () => { if (!dead && o.onReady) o.onReady(code); });
-        peer.on('connection', c => {
+        GameNet.listen(peer, c => {   // each player's link survives drops and comes back
           c.on('open', () => {
             if (dead) return;
             if (api.locked || conns.size >= o.max) { c.send({ t: 'full' }); setTimeout(() => { try { c.close(); } catch (e) {} }, 300); return; }
@@ -254,10 +254,10 @@
       let dead = false, conn = null, attempt = null;
       const peer = new Peer();
       const fail = t => { if (dead) return; dead = true; if (attempt) attempt.cancel(); try { peer.destroy(); } catch (e) {} if (o.onError) o.onError(t); };
-      peer.on('open', () => {
+      peer.once('open', () => {   // once: 'open' fires again after every signalling reconnect
         attempt = GameNet.join(peer, o.prefix + o.code, {
           code: o.code,
-          onConn(c) {
+          onLink(c) {
             c.on('open', () => { if (dead || conn) return; conn = c; if (o.onOpen) o.onOpen(); });
             c.on('data', m => { if (!dead && c === conn && m && typeof m === 'object' && o.onData) o.onData(m); });
             c.on('close', () => { if (!dead && c === conn) { dead = true; try { peer.destroy(); } catch (e) {} if (o.onClose) o.onClose(); } });
