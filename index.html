@@ -52,7 +52,7 @@
   .mark { width: 42px; height: 42px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; border-radius: 13px; background: var(--panel-2); rotate: -8deg; flex: none;
     box-shadow: 0 8px 20px rgba(0,0,0,.4); }
   .mark i { border-radius: 5px; }
-  .brand { font-weight: 800; font-size: 22px; letter-spacing: .2px; flex: 1; }
+  .brand { font-weight: 800; font-size: 22px; letter-spacing: .2px; flex: 1; white-space: nowrap; }
   .again { text-decoration: none; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
   .again:hover { border-color: var(--muted); }
 
@@ -374,7 +374,7 @@
   /* ---------- remember the last game for a one-tap return ---------- */
   document.querySelectorAll('.g').forEach(a => a.addEventListener('click', () => store.set('gameroom-last', a.getAttribute('href'))));
   const last = store.get('gameroom-last'), lastName = Object.values(GAMES).find(([f]) => f === last);
-  if (lastName) { $('again').hidden = false; $('again').href = last; $('again').textContent = 'Back to ' + lastName[1] + ' →'; }
+  if (lastName) { $('again').hidden = false; $('again').href = last; $('again').textContent = '↩ ' + lastName[1]; $('again').title = 'Back to ' + lastName[1]; }
 })();
 </script>
 </body>
