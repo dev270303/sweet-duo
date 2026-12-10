@@ -3,172 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ee">
-<title>Tic Tac Toe — Play with a friend</title>
+<meta name="theme-color" content="#0b1020">
+<title>Tic Tac Toe — Game Room</title>
+<meta name="description" content="Tic tac toe with a friend on two phones, on one phone, or against the computer. No app, no sign-up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230b1020'/%3E%3Cpath d='M24 24l26 26M50 24L24 50' stroke='%23ff7a52' stroke-width='10' stroke-linecap='round'/%3E%3Ccircle cx='66' cy='66' r='14' fill='none' stroke='%236aa2ff' stroke-width='10'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="social.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room.css">
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="social.js"></script>
 <style>
-  :root {
-    --bg: #f6f3ee;
-    --card: #ffffff;
-    --ink: #1b1a17;
-    --muted: #5f5b53;
-    --line: #d9d3c7;
-    --x: #c4471f;
-    --o: #1f5fc4;
-    --win: #fbe7a1;
-    --btn: #1b1a17;
-    --btn-ink: #ffffff;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #151412;
-      --card: #1f1e1b;
-      --ink: #f2efe8;
-      --muted: #aaa49a;
-      --line: #3a3833;
-      --x: #ff7a52;
-      --o: #6aa2ff;
-      --win: #4a3f12;
-      --btn: #f2efe8;
-      --btn-ink: #151412;
-    }
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    display: flex;
-    justify-content: center;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  }
-  main { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 18px; }
-  h1 { margin: 8px 0 0; font-size: 34px; letter-spacing: -0.5px; line-height: 1.05; }
-  h1 .x { color: var(--x); } h1 .o { color: var(--o); }
-  p.sub { margin: 0; color: var(--muted); font-size: 15px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-  button, .btn {
-    font: inherit; font-weight: 700; font-size: 16px;
-    min-height: 48px; border-radius: 12px; border: 2px solid var(--btn);
-    background: var(--btn); color: var(--btn-ink); cursor: pointer; padding: 0 16px;
-  }
-  button.ghost { background: transparent; color: var(--ink); }
-  button:disabled { opacity: .45; cursor: default; }
-  .row { display: flex; gap: 10px; }
-  .row > * { flex: 1; }
-  label { font-size: 14px; color: var(--muted); }
-  input {
-    font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
-    min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink);
-    padding: 0 14px; width: 100%;
-  }
-  input:focus { outline: none; border-color: var(--ink); }
-  .divider { text-align: center; color: var(--muted); font-size: 13px; }
-  .code { font-size: 40px; font-weight: 700; letter-spacing: 8px; text-align: center; }
-  .status { min-height: 24px; font-size: 17px; font-weight: 700; text-align: center; }
-  .note { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
-  .hidden { display: none !important; }
+  :root { --a: #ff7a52; --b: #6aa2ff; --glow: #ff7a52; }
+  .hero h1 .x { color: var(--a); } .hero h1 .o { color: var(--b); }
 
-  .scores { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
-  .pl { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 12px; border: 2px solid transparent; }
-  .pl.turn { border-color: var(--line); background: var(--bg); }
-  .pl .mark { font-size: 26px; font-weight: 700; }
-  .pl .who { font-size: 13px; color: var(--muted); }
-  .pl .pts { font-size: 22px; font-weight: 700; }
-  .draws { font-size: 13px; color: var(--muted); text-align: center; }
+  /* hero: a little board that plays itself */
+  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 150px; height: 150px; padding: 8px; border-radius: 30px;
+    background: var(--panel-2); box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,255,255,.08); rotate: -6deg; margin: 0 auto; }
+  .mini i { border-radius: 10px; background: var(--bg); display: grid; place-items: center; }
+  .mini i::before { content: attr(data-m); font-weight: 800; font-size: 30px; line-height: 1; opacity: 0; transform: scale(.3); transition: opacity .2s, transform .3s var(--ease); }
+  .mini i[data-m="X"]::before { color: var(--a); } .mini i[data-m="O"]::before { color: var(--b); }
+  .mini i.on::before { opacity: 1; transform: scale(1); }
+  .mini i.w { background: color-mix(in srgb, var(--gold) 30%, var(--bg)); }
 
-  .board {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    width: 100%; aspect-ratio: 1; background: var(--line); border-radius: 16px; padding: 8px;
-  }
-  .cell {
-    background: var(--card); border: 0; border-radius: 10px; min-height: 0; padding: 0;
-    font-size: clamp(48px, 18vw, 84px); font-weight: 700; line-height: 1;
-    display: flex; align-items: center; justify-content: center; color: var(--ink);
-  }
-  .cell.X { color: var(--x); } .cell.O { color: var(--o); }
-  .cell.win { background: var(--win); }
-  .cell:disabled { opacity: 1; }
-  .cell.pop { animation: pop .18s ease-out; }
-  @keyframes pop { from { transform: scale(.6); } to { transform: scale(1); } }
+  /* board */
+  .board { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; aspect-ratio: 1; padding: 10px;
+    border-radius: 28px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .cell { border: 0; border-radius: 18px; background: var(--panel-2); padding: 0; min-height: 0; display: grid; place-items: center; position: relative;
+    transition: background .2s, transform .12s var(--ease); }
+  .cell:not(:disabled):hover { background: color-mix(in srgb, var(--panel-2) 80%, #fff); }
+  .cell:not(:disabled):active { transform: scale(.95); }
+  .cell:disabled { cursor: default; }
+  .cell svg { width: 62%; height: 62%; overflow: visible; }
+  .cell svg path, .cell svg circle { fill: none; stroke-width: 13; stroke-linecap: round; }
+  .cell.X svg path { stroke: var(--a); } .cell.O svg circle { stroke: var(--b); }
+  .cell.pop svg path, .cell.pop svg circle { animation: draw .32s var(--ease) both; }
+  .cell.pop svg path + path { animation-delay: .12s; }
+  @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+  .cell.win { background: color-mix(in srgb, var(--gold) 28%, var(--panel-2)); animation: winpulse .9s ease-in-out 2; }
+  @keyframes winpulse { 50% { transform: scale(1.06); } }
+  .board.ghost-x .cell:not(:disabled):hover::after, .board.ghost-o .cell:not(:disabled):hover::after {
+    content: ''; position: absolute; inset: 30%; border-radius: 50%; opacity: .18; background: var(--pc); }
+  .board.ghost-x { --pc: var(--a); } .board.ghost-o { --pc: var(--b); }
+  .strike { position: absolute; inset: 0; pointer-events: none; }
+  .strike line { stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 140; stroke-dashoffset: 140; animation: strike .45s var(--ease) .15s forwards;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 70%, transparent)); }
+  @keyframes strike { to { stroke-dashoffset: 0; } }
 </style>
 </head>
 <body>
+<div class="glow" id="glow"></div>
+<div class="dots-bg"></div>
 <main>
-  <header>
-    <a href="./" style="color:var(--muted);font-size:14px;display:inline-block;padding:8px 0">← All games</a>
-    <h1>Tic <span class="x">Tac</span> <span class="o">Toe</span></h1>
-    <p class="sub">Two players, two phones, no sign-up.</p>
-  </header>
-
   <!-- LOBBY -->
-  <section id="lobby" class="card">
-    <div id="profileSlot"></div>
-    <button id="createBtn">Create a game</button>
-    <div class="divider">or join a friend's game</div>
-    <label for="codeInput">Room code</label>
-    <input id="codeInput" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
-    <button id="joinBtn" class="ghost">Join</button>
-    <div class="divider">or</div>
-    <button id="localBtn" class="ghost">Play on this device</button>
-    <p id="lobbyMsg" class="note"></p>
+  <section id="lobby" style="display:contents">
+    <a class="back" href="./">← All games</a>
+    <header class="hero">
+      <div class="mini" id="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>Tic <span class="x">Tac</span> <span class="o">Toe</span></h1>
+      <p>Three in a row. Thirty seconds of glory.</p>
+    </header>
+
+    <div class="panel" id="profileSlot"></div>
+
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="cpu" aria-selected="true">Computer</button>
+        <button role="tab" data-tab="here" aria-selected="false">Same phone</button>
+        <button role="tab" data-tab="online" aria-selected="false">Online</button>
+      </div>
+      <div class="field" data-pane="cpu">
+        <span class="lbl">How good is the computer?</span>
+        <div class="seg" id="segLevel"><button data-v="easy" aria-pressed="true">Relaxed</button><button data-v="hard" aria-pressed="false">Unbeatable</button></div>
+        <button class="btn go" id="cpuBtn">Play</button>
+      </div>
+      <div class="field hidden" data-pane="here">
+        <p class="note" style="text-align:left">Two of you, one phone. Pass it after every move.</p>
+        <button class="btn go" id="localBtn">Play</button>
+      </div>
+      <div class="field hidden" data-pane="online">
+        <button class="btn go" id="createBtn">Create a game</button>
+        <div class="divider">or join a friend's game</div>
+        <input id="codeInput" class="code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+        <button class="btn alt" id="joinBtn">Join</button>
+      </div>
+      <p id="lobbyMsg" class="note"></p>
+    </div>
   </section>
 
   <!-- WAITING -->
-  <section id="waiting" class="card hidden">
-    <p class="note">Share this code with your friend</p>
-    <div id="roomCode" class="code">-----</div>
-    <div class="row">
-      <button id="shareBtn">Share link</button>
-      <button id="copyBtn" class="ghost">Copy link</button>
+  <section id="waiting" class="hidden" style="display:contents">
+    <a class="back" href="./">← All games</a>
+    <div class="panel" style="margin-top:auto">
+      <p class="note">Send this code to your friend</p>
+      <div id="roomCode" class="bigcode">·····</div>
+      <div class="row">
+        <button class="btn" id="shareBtn">Share link</button>
+        <button class="btn alt" id="copyBtn">Copy link</button>
+      </div>
+      <p id="waitMsg" class="pulse">Waiting for your friend…</p>
+      <button class="btn alt" id="cancelBtn">Cancel</button>
     </div>
-    <div id="waitMsg" class="status">Waiting for your friend…</div>
-    <button id="cancelBtn" class="ghost">Cancel</button>
+    <div style="margin-bottom:auto"></div>
   </section>
 
   <!-- GAME -->
-  <section id="game" class="card hidden">
-    <div class="scores">
-      <div id="plX" class="pl"><span class="mark" style="color:var(--x)">X</span><span id="whoX" class="who">You</span><span id="ptsX" class="pts">0</span></div>
-      <div class="draws">Draws<br><strong id="ptsD">0</strong></div>
-      <div id="plO" class="pl"><span class="mark" style="color:var(--o)">O</span><span id="whoO" class="who">Friend</span><span id="ptsO" class="pts">0</span></div>
+  <section id="game" class="hidden" style="display:contents">
+    <div class="topbar">
+      <button class="icon-btn" id="leaveBtn" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="title">Tic Tac Toe</div>
+      <button class="icon-btn" id="soundBtn"></button>
     </div>
-    <div id="status" class="status">&nbsp;</div>
+    <div class="players">
+      <div id="plX" class="pl A"><span class="av" id="avX">😎</span><span class="info"><span class="nm" id="whoX">You</span><br><span class="sub">plays X</span></span><span class="pts" id="ptsX">0</span></div>
+      <div class="mid">draws<strong id="ptsD">0</strong></div>
+      <div id="plO" class="pl B right"><span class="av" id="avO">🙂</span><span class="info"><span class="nm" id="whoO">Friend</span><br><span class="sub">plays O</span></span><span class="pts" id="ptsO">0</span></div>
+    </div>
+    <div id="status" class="status" aria-live="polite">&nbsp;</div>
     <div id="board" class="board" role="grid" aria-label="Tic tac toe board"></div>
-    <div class="row">
-      <button id="againBtn" class="hidden">Play again</button>
-      <button id="leaveBtn" class="ghost">Leave</button>
+    <div class="foot">
+      <button class="btn go hidden" id="againBtn">Play again</button>
     </div>
     <p id="gameNote" class="note"></p>
   </section>
 </main>
 
 <script>
-(() => {
+addEventListener('DOMContentLoaded', () => {
   const PREFIX = 'tttgame-v1-';           // keeps room ids unique on the public broker
-  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const SVG = {
+    X: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 18L82 82" style="--len:91;stroke-dasharray:91"/><path d="M82 18L18 82" style="--len:91;stroke-dasharray:91"/></svg>',
+    O: '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="33" style="--len:208;stroke-dasharray:208" transform="rotate(-90 50 50)"/></svg>'
+  };
 
   const $ = id => document.getElementById(id);
   const show = id => ['lobby','waiting','game'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 
   let peer = null, conn = null;
-  let mode = null;          // 'host' | 'guest' | 'local'
-  let me = 'X';
+  let mode = null;          // 'host' | 'guest' | 'local' | 'cpu'
+  let me = 'X', level = 'easy';
   let board, turn, round = 0, over = false, winLine = null;
   let scores = { X: 0, O: 0, D: 0 };
+  let cpuTimer = null;
 
-  // ---------- board ----------
+  Kit.soundButton($('soundBtn'));
+
+  /* ---------- lobby tabs ---------- */
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  function pickTab(name) {
+    tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+    $('lobbyMsg').textContent = '';
+  }
+  tabs.forEach(b => b.onclick = () => pickTab(b.dataset.tab));
+  document.querySelectorAll('#segLevel button').forEach(b => b.onclick = () => {
+    level = b.dataset.v;
+    document.querySelectorAll('#segLevel button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  });
+
+  /* ---------- hero: a board that plays itself ---------- */
+  (function hero() {
+    const cs = [...$('mini').children];
+    const games = [[4, 0, 2, 6, 3, 5, 8, 1, 7], [0, 4, 8, 2, 6, 3, 5], [4, 1, 0, 8, 2, 6, 7, 3, 5]];
+    let g = 0;
+    async function play() {
+      const b = Array(9).fill(null); cs.forEach(c => { c.className = ''; c.removeAttribute('data-m'); });
+      const seq = games[g++ % games.length];
+      for (let k = 0; k < seq.length; k++) {
+        await Kit.sleep(520);
+        const m = k % 2 ? 'O' : 'X'; b[seq[k]] = m;
+        cs[seq[k]].dataset.m = m; void cs[seq[k]].offsetWidth; cs[seq[k]].classList.add('on');
+        const l = LINES.find(([p, q, r]) => b[p] && b[p] === b[q] && b[p] === b[r]);
+        if (l) { l.forEach(i => cs[i].classList.add('w')); break; }
+      }
+      await Kit.sleep(1600);
+      if (!$('lobby').classList.contains('hidden')) play(); else setTimeout(play, 3000);
+    }
+    play();
+  })();
+
+  /* ---------- board ---------- */
   const cells = [];
   for (let i = 0; i < 9; i++) {
     const b = document.createElement('button');
     b.className = 'cell';
-    b.setAttribute('aria-label', 'Square ' + (i + 1));
+    b.setAttribute('aria-label', 'Square ' + (i + 1) + ', empty');
     b.addEventListener('click', () => onCellClick(i));
     $('board').appendChild(b);
     cells.push(b);
@@ -179,89 +201,147 @@
     board = Array(9).fill(null);
     turn = round % 2 === 0 ? 'X' : 'O';   // starter alternates each round
     over = false; winLine = null;
-    cells.forEach(c => { c.textContent = ''; c.className = 'cell'; });
+    cells.forEach((c, i) => { c.innerHTML = ''; c.className = 'cell'; c.setAttribute('aria-label', 'Square ' + (i + 1) + ', empty'); });
+    const s = $('board').querySelector('.strike'); if (s) s.remove();
     $('againBtn').classList.add('hidden');
     render();
+    maybeCpu();
   }
 
-  function winner() {
+  function winner(b) {
+    b = b || board;
     for (const l of LINES) {
-      const [a,b,c] = l;
-      if (board[a] && board[a] === board[b] && board[a] === board[c]) return { w: board[a], line: l };
+      const [a, c, d] = l;
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) return { w: b[a], line: l };
     }
-    if (board.every(Boolean)) return { w: 'D' };
+    if (b.every(Boolean)) return { w: 'D' };
     return null;
+  }
+
+  function strike(line) {
+    const pos = i => [(i % 3) * 33.33 + 16.67, Math.floor(i / 3) * 33.33 + 16.67];
+    const [x1, y1] = pos(line[0]), [x2, y2] = pos(line[2]);
+    const dx = (x2 - x1) * .14, dy = (y2 - y1) * .14;
+    const svg = '<svg class="strike" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="' + (x1 - dx) + '" y1="' + (y1 - dy) + '" x2="' + (x2 + dx) + '" y2="' + (y2 + dy) + '"/></svg>';
+    $('board').insertAdjacentHTML('beforeend', svg);
   }
 
   function place(i, mark) {
     if (over || board[i] || mark !== turn) return false;
     board[i] = mark;
-    cells[i].textContent = mark;
+    cells[i].innerHTML = SVG[mark];
     cells[i].classList.add(mark, 'pop');
-    if (navigator.vibrate) navigator.vibrate(15);
+    cells[i].setAttribute('aria-label', 'Square ' + (i + 1) + ', ' + mark);
+    Kit.buzz(15);
+    Kit.tone(mark === 'X' ? 520 : 440, mark === 'X' ? 700 : 600, .08, 'sine', .07);
     const res = winner();
     if (res) {
       over = true;
       scores[res.w]++;
       winLine = res.line || null;
-      if (winLine) winLine.forEach(k => cells[k].classList.add('win'));
+      if (winLine) { winLine.forEach(k => cells[k].classList.add('win')); strike(winLine); }
+      celebrate(res.w);
       $('againBtn').classList.remove('hidden');
     } else {
       turn = turn === 'X' ? 'O' : 'X';
     }
     render(res);
+    if (!res) maybeCpu();
     return true;
+  }
+
+  function celebrate(w) {
+    const iWon = mode === 'local' ? w !== 'D' : w === me;
+    setTimeout(() => {
+      if (w === 'D') { Kit.sfx.bad(); return; }
+      if (iWon) { Kit.sfx.win(); Kit.confetti([w === 'X' ? '#ff7a52' : '#6aa2ff', '#f2b52e', '#ffffff']); }
+      else Kit.sfx.lose();
+      if (mode === 'cpu') {
+        const lines = iWon ? ['Well played 👏', 'Rematch. Now.', 'I let you win. Obviously.'] : ['Too easy 😎', 'GG 🤝', 'Want a hint next time?'];
+        Social.botSay(lines[Kit.rand(lines.length)], null, 500);
+      }
+    }, 350);
   }
 
   function onCellClick(i) {
     if (mode === 'local') { place(i, turn); return; }
+    if (mode === 'cpu') { if (turn === me) place(i, me); return; }
     if (!conn || !conn.open) return;
     if (turn !== me) return;
     if (place(i, me)) send({ t: 'move', i });
   }
 
+  /* ---------- computer ---------- */
+  function best(b, who) {   // minimax: returns [score, move] for `who` to play
+    const r = winner(b);
+    if (r) return [r.w === 'D' ? 0 : (r.w === who ? 1 : -1), -1];
+    let top = [-2, -1];
+    const other = who === 'X' ? 'O' : 'X';
+    for (let i = 0; i < 9; i++) if (!b[i]) {
+      b[i] = who; const s = -best(b, other)[0]; b[i] = null;
+      if (s > top[0] || (s === top[0] && Math.random() < .35)) top = [s, i];
+    }
+    return top;
+  }
+  function cpuMove() {
+    const them = me === 'X' ? 'O' : 'X', free = board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+    if (level === 'easy') {
+      // takes a win, usually blocks, otherwise plays loose
+      for (const who of [them, me]) for (const i of free) {
+        const b = board.slice(); b[i] = who;
+        if (winner(b) && winner(b).w === who && (who === them || Math.random() < .7)) return i;
+      }
+      if (!board[4] && Math.random() < .5) return 4;
+      return free[Kit.rand(free.length)];
+    }
+    if (free.length === 9) return [0, 2, 4, 6, 8][Kit.rand(5)];
+    return best(board.slice(), them)[1];
+  }
+  function maybeCpu() {
+    clearTimeout(cpuTimer);
+    if (mode !== 'cpu' || over || turn === me) return;
+    cpuTimer = setTimeout(() => { if (mode === 'cpu' && !over && turn !== me) place(cpuMove(), turn); }, 450 + Math.random() * 450);
+  }
+
+  function nameOf(mark) {
+    if (mode === 'local') return mark === 'X' ? 'Player 1' : 'Player 2';
+    return mark === me ? 'You' : ON();
+  }
   function render(res) {
     const local = mode === 'local';
-    $('whoX').textContent = local ? 'Player 1' : (me === 'X' ? 'You' : ON());
-    $('whoO').textContent = local ? 'Player 2' : (me === 'O' ? 'You' : ON());
+    $('whoX').textContent = nameOf('X'); $('whoO').textContent = nameOf('O');
+    $('avX').textContent = local ? '🙂' : (me === 'X' ? Social.me.avatar : Social.oppAvatar());
+    $('avO').textContent = local ? '😺' : (me === 'O' ? Social.me.avatar : Social.oppAvatar());
     $('ptsX').textContent = scores.X; $('ptsO').textContent = scores.O; $('ptsD').textContent = scores.D;
     $('plX').classList.toggle('turn', !over && turn === 'X');
     $('plO').classList.toggle('turn', !over && turn === 'O');
+    $('glow').style.background = over ? 'var(--gold)' : turn === 'X' ? 'var(--a)' : 'var(--b)';
 
-    let s;
+    let s, mine = false;
     if (over) {
       const w = res ? res.w : (winLine ? board[winLine[0]] : 'D');
-      if (w === 'D') s = "It's a draw";
-      else if (local) s = (w === 'X' ? 'Player 1' : 'Player 2') + ' wins!';
-      else s = w === me ? 'You win!' : ON() + ' wins';
+      if (w === 'D') s = "Nobody wins — it's a draw";
+      else if (local) s = nameOf(w) + ' wins!';
+      else { s = w === me ? 'You win! 🎉' : ON() + ' wins this one'; mine = w === me; }
     } else if (local) {
-      s = (turn === 'X' ? 'Player 1 (X)' : 'Player 2 (O)') + ' to move';
-    } else {
-      s = turn === me ? 'Your turn' : ON() + "'s turn…";
-    }
+      s = nameOf(turn) + ' — your move'; mine = true;
+    } else if (turn === me) { s = 'Your move'; mine = true; }
+    else s = (mode === 'cpu' ? ON() + ' is thinking' : ON() + "'s move");
     $('status').textContent = s;
+    $('status').classList.toggle('mine', mine && !over);
+    $('status').classList.toggle('think', !over && !local && turn !== me);
 
-    const myMove = local || (turn === me && conn && conn.open);
+    const myMove = local || mode === 'cpu' ? (local || turn === me) : (turn === me && conn && conn.open);
     cells.forEach((c, i) => { c.disabled = over || !!board[i] || !myMove; });
+    $('board').classList.toggle('ghost-x', !over && myMove && turn === 'X');
+    $('board').classList.toggle('ghost-o', !over && myMove && turn === 'O');
   }
 
-  // ---------- networking ----------
+  /* ---------- networking ---------- */
   function send(msg) { if (conn && conn.open) conn.send(msg); }
+  function shareUrl(code) { const u = new URL(location.href); u.search = '?room=' + code; u.hash = ''; return u.toString(); }
 
-  function makeCode() {
-    let s = '';
-    const arr = crypto.getRandomValues(new Uint8Array(5));
-    for (const n of arr) s += ALPHA[n % ALPHA.length];
-    return s;
-  }
-
-  function shareUrl(code) {
-    const u = new URL(location.href);
-    u.search = '?room=' + code; u.hash = '';
-    return u.toString();
-  }
-
-  // ---------- chat, reactions & names (shared social.js) ----------
+  /* ---------- chat, reactions & names (shared social.js) ---------- */
   const ON = () => Social.oppName();
   Social.profilePicker($('profileSlot'));
   Social.init({
@@ -270,6 +350,7 @@
   });
 
   function cleanup() {
+    clearTimeout(cpuTimer);
     if (joining) { joining.cancel(); joining = null; }
     Social.show(false);
     try { conn && conn.close(); } catch (e) {}
@@ -280,19 +361,22 @@
 
   function goLobby(msg) {
     cleanup();
+    if (msg) pickTab('online');
     $('lobbyMsg').textContent = msg || '';
+    $('glow').style.background = '';
     show('lobby');
   }
 
   function host() {
+    cleanup();
     mode = 'host'; me = 'X';
-    const code = makeCode();
+    const code = GameNet.code('T');
     $('roomCode').textContent = code;
     $('waitMsg').textContent = 'Connecting…';
     show('waiting');
 
     peer = new Peer(PREFIX + code);
-    peer.on('open', () => { $('waitMsg').textContent = 'Waiting for your friend… keep this screen open until they join'; });
+    peer.on('open', () => { $('waitMsg').textContent = 'Waiting for your friend — keep this screen open'; });
     GameNet.listen(peer, c => {   // each player's link survives drops and comes back
       if (conn && conn.open) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }); return; }
       wire(c);
@@ -300,7 +384,7 @@
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
     peer.on('error', err => {
       if (conn && conn.open) return;                 // mid-game: the link reconnects by itself
-      if (err.type === 'unavailable-id') { cleanup(); host(); return; }
+      if (err.type === 'unavailable-id') { host(); return; }
       if (err.type === 'network' || err.type === 'server-error') goLobby("Couldn't reach the connection service. Check your internet and try again.");
       else if (!conn || !conn.open) $('waitMsg').textContent = 'Connection problem: ' + err.type;
     });
@@ -310,6 +394,7 @@
   function join(code) {
     code = (code || '').trim().toUpperCase();
     if (code.length !== 5) { $('lobbyMsg').textContent = 'Enter the 5-letter room code.'; return; }
+    cleanup();
     mode = 'guest'; me = 'O';
     $('lobbyMsg').textContent = 'Joining ' + code + '…';
     peer = new Peer();
@@ -351,30 +436,40 @@
         if (i >= 0 && i < 9) place(i, them);
         return;
       }
-      if (msg.t === 'again') { newRound(msg.round | 0); $('gameNote').textContent = (turn === me ? 'You start' : ON() + ' starts') + ' this round.'; return; }
+      if (msg.t === 'again') {
+        if ((msg.round | 0) > round) { newRound(msg.round | 0); $('gameNote').textContent = (turn === me ? 'You start' : ON() + ' starts') + ' this round.'; }
+        return;
+      }
       if (msg.t === 'bye') { goLobby(ON() + ' left the game.'); }
     });
     c.on('close', () => { if (c === conn && (mode === 'host' || mode === 'guest')) goLobby('Connection lost. Start a new game to play again.'); });
     c.on('error', () => {});
   }
 
-  // ---------- buttons ----------
+  /* ---------- buttons ---------- */
   $('createBtn').onclick = () => { $('lobbyMsg').textContent = ''; host(); };
   $('joinBtn').onclick = () => join($('codeInput').value);
   $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') join($('codeInput').value); });
   $('codeInput').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 
   $('localBtn').onclick = () => {
-    mode = 'local'; scores = { X: 0, O: 0, D: 0 };
+    cleanup(); mode = 'local'; scores = { X: 0, O: 0, D: 0 };
     newRound(0);
     $('gameNote').textContent = 'Pass the phone after each move.';
     show('game');
   };
+  $('cpuBtn').onclick = () => {
+    cleanup(); mode = 'cpu'; me = 'X'; scores = { X: 0, O: 0, D: 0 };
+    Social.reset(); Social.setBot({ name: level === 'hard' ? 'Professor' : 'Robo', avatar: level === 'hard' ? '🧠' : '🤖' }); Social.show(true);
+    newRound(0);
+    $('gameNote').textContent = level === 'hard' ? 'The Professor never loses. A draw is a moral victory.' : 'You start. Starters take turns each round.';
+    show('game');
+  };
 
   $('shareBtn').onclick = async () => {
-    const url = shareUrl($('roomCode').textContent);
+    const code = $('roomCode').textContent, url = shareUrl(code);
     if (navigator.share) {
-      try { await navigator.share({ title: 'Tic Tac Toe', text: 'Play tic tac toe with me! Code: ' + $('roomCode').textContent, url }); } catch (e) {}
+      try { await navigator.share({ title: 'Tic Tac Toe', text: 'Play tic tac toe with me! Code: ' + code, url }); } catch (e) {}
     } else { copy(url); }
   };
   $('copyBtn').onclick = () => copy(shareUrl($('roomCode').textContent));
@@ -387,23 +482,27 @@
 
   $('againBtn').onclick = () => {
     const r = round + 1;
-    if (mode === 'local') { newRound(r); return; }
+    if (mode === 'local' || mode === 'cpu') { newRound(r); $('gameNote').textContent = (turn === me || mode === 'local' ? nameOf(turn) : ON()) + ' starts this round.'; return; }
     send({ t: 'again', round: r });
     newRound(r);
     $('gameNote').textContent = (turn === me ? 'You start' : ON() + ' starts') + ' this round.';
   };
-  $('leaveBtn').onclick = () => { send({ t: 'bye' }); setTimeout(() => goLobby(), 150); };
+  $('leaveBtn').onclick = () => {
+    if (mode === 'local' || mode === 'cpu') { goLobby(); return; }
+    if (!confirm('Leave this game?')) return;
+    send({ t: 'bye' }); setTimeout(() => goLobby(), 150);
+  };
 
   window.addEventListener('beforeunload', () => send({ t: 'bye' }));
 
-  // ---------- start ----------
+  /* ---------- start ---------- */
   if (typeof Peer === 'undefined') {
     $('createBtn').disabled = true; $('joinBtn').disabled = true;
-    $('lobbyMsg').textContent = 'Online play could not load. You can still play on this device.';
+    $('lobbyMsg').textContent = 'Online play could not load. You can still play on this phone.';
   }
   const roomParam = new URLSearchParams(location.search).get('room');
-  if (roomParam && typeof Peer !== 'undefined') { $('codeInput').value = roomParam.toUpperCase(); join(roomParam); }
-})();
+  if (roomParam && typeof Peer !== 'undefined') { pickTab('online'); $('codeInput').value = roomParam.toUpperCase(); join(roomParam); }
+});
 </script>
 </body>
 </html>

@@ -3,192 +3,158 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ee">
-<title>Dots &amp; Boxes — Play with a friend</title>
+<meta name="theme-color" content="#0b1020">
+<title>Dots &amp; Boxes — Game Room</title>
+<meta name="description" content="Dots and Boxes for two: join the dots, close a box, claim it. Play a friend online, on one phone, or the computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230b1020'/%3E%3Crect x='28' y='28' width='44' height='44' rx='6' fill='%232fd3a0' opacity='.35'/%3E%3Cpath d='M28 28h44v44H28z' fill='none' stroke='%232fd3a0' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="social.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room.css">
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="social.js"></script>
 <style>
-  :root {
-    --bg: #f6f3ee;
-    --card: #ffffff;
-    --ink: #1b1a17;
-    --muted: #5f5b53;
-    --line: #d9d3c7;
-    --ghost: #ebe6dc;
-    --a: #c4471f;
-    --a-soft: #f8d9cc;
-    --b: #1f5fc4;
-    --b-soft: #d3e2fa;
-    --btn: #1b1a17;
-    --btn-ink: #ffffff;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #151412;
-      --card: #1f1e1b;
-      --ink: #f2efe8;
-      --muted: #aaa49a;
-      --line: #3a3833;
-      --ghost: #2c2a26;
-      --a: #ff7a52;
-      --a-soft: #4a2519;
-      --b: #6aa2ff;
-      --b-soft: #1c2c48;
-      --btn: #f2efe8;
-      --btn-ink: #151412;
-    }
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    background: var(--bg); color: var(--ink);
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    display: flex; justify-content: center;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  }
-  main { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
-  header a { color: var(--muted); font-size: 14px; display: inline-block; padding: 8px 0; }
-  h1 { margin: 4px 0 0; font-family: 'Archivo Black', sans-serif; font-size: 34px; line-height: 1.05; }
-  h1 .a { color: var(--a); } h1 .b { color: var(--b); }
-  p.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-  button {
-    font: inherit; font-weight: 700; font-size: 16px;
-    min-height: 48px; border-radius: 12px; border: 2px solid var(--btn);
-    background: var(--btn); color: var(--btn-ink); cursor: pointer; padding: 0 16px;
-  }
-  button.ghost { background: transparent; color: var(--ink); }
-  button:disabled { opacity: .45; cursor: default; }
-  .row { display: flex; gap: 10px; }
-  .row > * { flex: 1; }
-  label, .lbl { font-size: 14px; color: var(--muted); }
-  input {
-    font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
-    min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink);
-    padding: 0 14px; width: 100%;
-  }
-  input:focus { outline: none; border-color: var(--ink); }
-  .divider { text-align: center; color: var(--muted); font-size: 13px; }
-  .code { font-size: 40px; font-weight: 700; letter-spacing: 8px; text-align: center; }
-  .status { min-height: 24px; font-size: 18px; font-weight: 700; text-align: center; }
-  .note { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
-  .hidden { display: none !important; }
-  details { font-size: 14px; color: var(--muted); }
-  details summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 32px; }
-  details ol { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-
-  .sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .sizes button { background: transparent; color: var(--ink); border-color: var(--line); font-size: 15px; padding: 0; }
-  .sizes button[aria-pressed="true"] { border-color: var(--ink); background: var(--bg); }
-
-  /* scoreboard */
-  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .pl { border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
-  .pl .who { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .pl .dot { width: 12px; height: 12px; border-radius: 50%; }
-  .pl .pts { font-size: 26px; font-weight: 700; }
-  .pl.A .dot { background: var(--a); } .pl.B .dot { background: var(--b); }
-  .pl.A.turn { border-color: var(--a); background: var(--a-soft); }
-  .pl.B.turn { border-color: var(--b); background: var(--b-soft); }
-  .tally { font-size: 13px; color: var(--muted); text-align: center; }
+  :root { --a: #2fd3a0; --b: #c58bff; --glow: #2fd3a0; }
+  .hero h1 .a { color: var(--a); } .hero h1 .b { color: var(--b); }
+  .hero-svg { display: block; margin: 0 auto; width: 150px; height: 150px; rotate: -5deg; filter: drop-shadow(0 22px 40px rgba(0,0,0,.5)); }
+  .hero-svg .ln { stroke-dasharray: 60; stroke-dashoffset: 60; animation: hl 6s var(--ease) infinite; }
+  .hero-svg .bx { opacity: 0; animation: hb 6s ease infinite; }
+  @keyframes hl { 0% { stroke-dashoffset: 60; } 8%, 88% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes hb { 0%, 100% { opacity: 0; transform: scale(.6); } 10%, 86% { opacity: .5; transform: scale(1); } }
+  .hero-svg .bx { transform-box: fill-box; transform-origin: center; }
+  @media (prefers-reduced-motion: reduce) { .hero-svg .ln, .hero-svg .bx { animation: none !important; stroke-dashoffset: 0; } .hero-svg .bx { opacity: .5; } }
 
   /* board */
-  .board {
-    --d: 12px;
-    display: grid; width: 100%; aspect-ratio: 1;
-    padding: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-  }
-  .dotc { width: var(--d); height: var(--d); border-radius: 50%; background: var(--ink); z-index: 3; align-self: center; justify-self: center; }
-  .edge { position: relative; border: 0; padding: 0; min-height: 0; border-radius: 0; background: transparent; z-index: 2; cursor: pointer; }
-  .edge::before { content: ''; position: absolute; border-radius: 4px; background: var(--ghost); transition: background .15s; }
-  .edge.h::before { left: 2px; right: 2px; top: calc(50% - 3px); height: 6px; }
-  .edge.v::before { top: 2px; bottom: 2px; left: calc(50% - 3px); width: 6px; }
-  /* bigger invisible tap area */
-  .edge::after { content: ''; position: absolute; }
-  .edge.h::after { left: 4px; right: 4px; top: -16px; bottom: -16px; }
-  .edge.v::after { top: 4px; bottom: 4px; left: -16px; right: -16px; }
-  .edge:not(:disabled):hover::before { background: var(--muted); }
-  .edge.A::before { background: var(--a); }
-  .edge.B::before { background: var(--b); }
-  .edge.last::before { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px currentColor; }
+  .board { --d: 14px; display: grid; width: 100%; aspect-ratio: 1; padding: 14px; border-radius: 28px; background: var(--panel); border: 1px solid var(--line);
+    box-shadow: 0 20px 50px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .dotc { width: var(--d); height: var(--d); border-radius: 50%; background: var(--ink); z-index: 3; align-self: center; justify-self: center; box-shadow: 0 0 0 3px var(--panel); }
+  .edge { position: relative; border: 0; padding: 0; min-height: 0; border-radius: 0; background: transparent; z-index: 2; }
+  .edge::before { content: ''; position: absolute; border-radius: 5px; background: color-mix(in srgb, var(--muted) 16%, transparent); transition: background .15s, transform .2s var(--ease); }
+  .edge.h::before { left: 3px; right: 3px; top: calc(50% - 4px); height: 8px; }
+  .edge.v::before { top: 3px; bottom: 3px; left: calc(50% - 4px); width: 8px; }
+  .edge::after { content: ''; position: absolute; }   /* bigger invisible tap area */
+  .edge.h::after { left: 6px; right: 6px; top: -14px; bottom: -14px; }
+  .edge.v::after { top: 6px; bottom: 6px; left: -14px; right: -14px; }
+  .board.turnA .edge:not(:disabled):hover::before { background: color-mix(in srgb, var(--a) 55%, transparent); }
+  .board.turnB .edge:not(:disabled):hover::before { background: color-mix(in srgb, var(--b) 55%, transparent); }
+  .edge.A::before { background: var(--a); } .edge.B::before { background: var(--b); }
+  .edge.fresh::before { animation: drawn .3s var(--ease); }
+  @keyframes drawn { from { transform: scale(.2); } }
+  .edge.last::before { box-shadow: 0 0 14px 2px currentColor; }
   .edge.A.last { color: var(--a); } .edge.B.last { color: var(--b); }
-  .edge:disabled { cursor: default; opacity: 1; }
-  .box {
-    z-index: 1; margin: 3px; border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'Archivo Black', sans-serif; font-size: clamp(14px, 5vw, 24px);
-  }
-  .box.A { background: var(--a-soft); color: var(--a); animation: fill .25s ease-out; }
-  .box.B { background: var(--b-soft); color: var(--b); animation: fill .25s ease-out; }
-  @keyframes fill { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .edge:disabled { cursor: default; }
+  .box { z-index: 1; margin: 4px; border-radius: 10px; display: grid; place-items: center; font-size: clamp(16px, 6vw, 30px); line-height: 1; }
+  .box.A { background: color-mix(in srgb, var(--a) 26%, transparent); animation: fill .35s var(--ease); }
+  .box.B { background: color-mix(in srgb, var(--b) 26%, transparent); animation: fill .35s var(--ease); }
+  @keyframes fill { from { transform: scale(.3) rotate(-12deg); opacity: 0; } }
+  .tally { font-size: 14px; color: var(--muted); text-align: center; font-weight: 700; margin: 0; }
 </style>
 </head>
 <body>
+<div class="glow" id="glow"></div>
+<div class="dots-bg"></div>
 <main>
-  <header>
-    <a href="./">← All games</a>
-    <h1>Dots <span class="a">&amp;</span> <span class="b">Boxes</span></h1>
-    <p class="sub">Join the dots. Close a box, claim it.</p>
-  </header>
-
   <!-- LOBBY -->
-  <section id="lobby" class="card">
-    <div id="profileSlot"></div>
-    <span class="lbl">Board size (boxes)</span>
-    <div class="sizes" id="sizes"></div>
-    <button id="createBtn">Create a game</button>
-    <div class="divider">or join a friend's game</div>
-    <label for="codeInput">Room code</label>
-    <input id="codeInput" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
-    <button id="joinBtn" class="ghost">Join</button>
-    <div class="divider">or</div>
-    <button id="localBtn" class="ghost">Play on this device</button>
-    <p id="lobbyMsg" class="note"></p>
-    <details>
+  <section id="lobby" style="display:contents">
+    <a class="back" href="./">← All games</a>
+    <header class="hero">
+      <svg class="hero-svg" viewBox="0 0 150 150" aria-hidden="true">
+        <rect width="150" height="150" rx="30" fill="#1b2340"/>
+        <rect class="bx" x="31" y="31" width="38" height="38" rx="7" fill="#2fd3a0" style="animation-delay:.9s"/>
+        <rect class="bx" x="81" y="81" width="38" height="38" rx="7" fill="#c58bff" style="animation-delay:2.1s"/>
+        <g stroke-width="7" stroke-linecap="round">
+          <line class="ln" x1="25" y1="25" x2="75" y2="25" stroke="#2fd3a0"/>
+          <line class="ln" x1="25" y1="25" x2="25" y2="75" stroke="#c58bff" style="animation-delay:.2s"/>
+          <line class="ln" x1="75" y1="25" x2="75" y2="75" stroke="#c58bff" style="animation-delay:.4s"/>
+          <line class="ln" x1="25" y1="75" x2="75" y2="75" stroke="#2fd3a0" style="animation-delay:.8s"/>
+          <line class="ln" x1="75" y1="75" x2="125" y2="75" stroke="#2fd3a0" style="animation-delay:1.2s"/>
+          <line class="ln" x1="125" y1="75" x2="125" y2="125" stroke="#c58bff" style="animation-delay:1.5s"/>
+          <line class="ln" x1="75" y1="75" x2="75" y2="125" stroke="#2fd3a0" style="animation-delay:1.7s"/>
+          <line class="ln" x1="75" y1="125" x2="125" y2="125" stroke="#c58bff" style="animation-delay:2s"/>
+        </g>
+        <g fill="#f4f1ea">
+          <circle cx="25" cy="25" r="6"/><circle cx="75" cy="25" r="6"/><circle cx="125" cy="25" r="6"/>
+          <circle cx="25" cy="75" r="6"/><circle cx="75" cy="75" r="6"/><circle cx="125" cy="75" r="6"/>
+          <circle cx="25" cy="125" r="6"/><circle cx="75" cy="125" r="6"/><circle cx="125" cy="125" r="6"/>
+        </g>
+      </svg>
+      <h1>Dots <span class="a">&amp;</span> <span class="b">Boxes</span></h1>
+      <p>Draw a line. Close a box. Steal the board.</p>
+    </header>
+
+    <div class="panel" id="profileSlot"></div>
+
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="cpu" aria-selected="true">Computer</button>
+        <button role="tab" data-tab="here" aria-selected="false">Same phone</button>
+        <button role="tab" data-tab="online" aria-selected="false">Online</button>
+      </div>
+      <div class="field">
+        <span class="lbl">Board size</span>
+        <div class="seg" id="sizes"></div>
+      </div>
+      <div class="field" data-pane="cpu"><button class="btn go" id="cpuBtn">Play</button></div>
+      <div class="field hidden" data-pane="here"><button class="btn go" id="localBtn">Play</button></div>
+      <div class="field hidden" data-pane="online">
+        <button class="btn go" id="createBtn">Create a game</button>
+        <div class="divider">or join a friend's game (their board size is used)</div>
+        <input id="codeInput" class="code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+        <button class="btn alt" id="joinBtn">Join</button>
+      </div>
+      <p id="lobbyMsg" class="note"></p>
+    </div>
+
+    <details class="panel how">
       <summary>How to play</summary>
       <ol>
-        <li>Take turns tapping between two neighbouring dots to draw a line.</li>
-        <li>If your line closes the fourth side of a box, the box is yours — and you get another turn.</li>
-        <li>When every box is taken, whoever owns the most boxes wins.</li>
+        <li>Take turns drawing a line between two neighbouring dots.</li>
+        <li>Close the <b>fourth side</b> of a box and it's yours — and you <b>go again</b>.</li>
+        <li>When every box is taken, most boxes wins. Careful: drawing the third side of a box hands it to your opponent.</li>
       </ol>
     </details>
   </section>
 
   <!-- WAITING -->
-  <section id="waiting" class="card hidden">
-    <p class="note">Share this code with your friend</p>
-    <div id="roomCode" class="code">-----</div>
-    <div class="row">
-      <button id="shareBtn">Share link</button>
-      <button id="copyBtn" class="ghost">Copy link</button>
+  <section id="waiting" class="hidden" style="display:contents">
+    <a class="back" href="./">← All games</a>
+    <div class="panel" style="margin-top:auto">
+      <p class="note">Send this code to your friend</p>
+      <div id="roomCode" class="bigcode">·····</div>
+      <div class="row">
+        <button class="btn" id="shareBtn">Share link</button>
+        <button class="btn alt" id="copyBtn">Copy link</button>
+      </div>
+      <p id="waitMsg" class="pulse">Waiting for your friend…</p>
+      <button class="btn alt" id="cancelBtn">Cancel</button>
     </div>
-    <div id="waitMsg" class="status">Waiting for your friend…</div>
-    <button id="cancelBtn" class="ghost">Cancel</button>
+    <div style="margin-bottom:auto"></div>
   </section>
 
   <!-- GAME -->
-  <section id="game" class="card hidden">
-    <div class="scores">
-      <div id="plA" class="pl A"><span class="who"><span class="dot"></span><span id="nameA">You</span></span><span id="ptsA" class="pts">0</span></div>
-      <div id="plB" class="pl B"><span class="who"><span class="dot"></span><span id="nameB">Friend</span></span><span id="ptsB" class="pts">0</span></div>
+  <section id="game" class="hidden" style="display:contents">
+    <div class="topbar">
+      <button class="icon-btn" id="leaveBtn" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="title">Dots &amp; Boxes</div>
+      <button class="icon-btn" id="soundBtn"></button>
     </div>
-    <div id="status" class="status">&nbsp;</div>
+    <div class="players">
+      <div id="plA" class="pl A"><span class="av" id="avA">😎</span><span class="info"><span class="nm" id="nameA">You</span><br><span class="sub">boxes</span></span><span id="ptsA" class="pts">0</span></div>
+      <div class="mid">left<strong id="left">0</strong></div>
+      <div id="plB" class="pl B right"><span class="av" id="avB">🙂</span><span class="info"><span class="nm" id="nameB">Friend</span><br><span class="sub">boxes</span></span><span id="ptsB" class="pts">0</span></div>
+    </div>
+    <div id="status" class="status" aria-live="polite">&nbsp;</div>
     <div id="board" class="board" role="grid" aria-label="Dots and boxes board"></div>
-    <div id="tally" class="tally"></div>
-    <div class="row">
-      <button id="againBtn" class="hidden">Play again</button>
-      <button id="leaveBtn" class="ghost">Leave</button>
-    </div>
+    <div class="foot"><button class="btn go hidden" id="againBtn">Play again</button></div>
+    <p id="tally" class="tally"></p>
   </section>
 </main>
 
 <script>
-(() => {
+addEventListener('DOMContentLoaded', () => {
   const PREFIX = 'dotsgame-v1-';
-  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const SIZES = [3, 4, 5, 6];
 
   const $ = id => document.getElementById(id);
@@ -198,10 +164,19 @@
   let size = 4, round = 0, turn = 'A', over = false;
   let H, V, B;                 // H[r][c] (n+1 x n), V[r][c] (n x n+1), B[r][c] owner
   let edgeEls = {}, boxEls = [];
-  let lastEdge = null;
+  let lastEdge = null, cpuTimer = null;
   let wins = { A: 0, B: 0, D: 0 };
 
-  // ---------- size picker ----------
+  Kit.soundButton($('soundBtn'));
+
+  /* ---------- lobby ---------- */
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  function pickTab(name) {
+    tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+    $('lobbyMsg').textContent = '';
+  }
+  tabs.forEach(b => b.onclick = () => pickTab(b.dataset.tab));
   SIZES.forEach(n => {
     const b = document.createElement('button');
     b.textContent = n + '×' + n;
@@ -210,7 +185,7 @@
     $('sizes').appendChild(b);
   });
 
-  // ---------- board ----------
+  /* ---------- board ---------- */
   function buildBoard(n) {
     const board = $('board');
     board.innerHTML = '';
@@ -248,9 +223,11 @@
         board.appendChild(el);
       }
     }
+    board.style.setProperty('--d', n >= 6 ? '11px' : n === 5 ? '12px' : '14px');
   }
 
   function newRound(r, n) {
+    clearTimeout(cpuTimer);
     round = r; size = n;
     H = Array.from({ length: n + 1 }, () => Array(n).fill(null));
     V = Array.from({ length: n }, () => Array(n + 1).fill(null));
@@ -260,6 +237,7 @@
     buildBoard(n);
     $('againBtn').classList.add('hidden');
     render();
+    maybeCpu();
   }
 
   function parse(id) {
@@ -273,6 +251,8 @@
   }
   const isDrawn = e => (e.k === 'h' ? H[e.r][e.c] : V[e.r][e.c]) != null;
   const closed = (r, c) => H[r][c] && H[r + 1][c] && V[r][c] && V[r][c + 1];
+  const sides = (r, c) => (H[r][c] ? 1 : 0) + (H[r + 1][c] ? 1 : 0) + (V[r][c] ? 1 : 0) + (V[r][c + 1] ? 1 : 0);
+  const boxesOf = e => (e.k === 'h' ? [[e.r - 1, e.c], [e.r, e.c]] : [[e.r, e.c - 1], [e.r, e.c]]).filter(([r, c]) => r >= 0 && c >= 0 && r < size && c < size);
 
   function draw(id, who) {
     const e = parse(id);
@@ -280,12 +260,10 @@
     if (e.k === 'h') H[e.r][e.c] = who; else V[e.r][e.c] = who;
     lastEdge = id;
 
-    const cand = e.k === 'h' ? [[e.r - 1, e.c], [e.r, e.c]] : [[e.r, e.c - 1], [e.r, e.c]];
     let scored = 0;
-    for (const [r, c] of cand) {
-      if (r >= 0 && c >= 0 && r < size && c < size && !B[r][c] && closed(r, c)) { B[r][c] = who; scored++; }
-    }
-    if (navigator.vibrate) navigator.vibrate(scored ? [20, 40, 20] : 10);
+    for (const [r, c] of boxesOf(e)) if (!B[r][c] && closed(r, c)) { B[r][c] = who; scored++; }
+    Kit.buzz(scored ? [20, 40, 20] : 10);
+    if (scored) Kit.sfx.home(); else Kit.tone(who === 'A' ? 560 : 470, who === 'A' ? 640 : 540, .05, 'sine', .05);
 
     const counts = count();
     if (counts.A + counts.B === size * size) {
@@ -293,10 +271,18 @@
       const w = counts.A === counts.B ? 'D' : (counts.A > counts.B ? 'A' : 'B');
       wins[w]++;
       $('againBtn').classList.remove('hidden');
+      setTimeout(() => {
+        const iWon = mode === 'local' ? w !== 'D' : w === me;
+        if (w === 'D') Kit.sfx.bad();
+        else if (iWon) { Kit.sfx.win(); Kit.confetti(['#2fd3a0', '#c58bff', '#f2b52e', '#ffffff']); }
+        else Kit.sfx.lose();
+        if (mode === 'cpu') Social.botSay(w === me ? ['You out-boxed me 📦', 'Rematch?', 'Fine. You win this one.'][Kit.rand(3)] : w === 'D' ? 'A tie! Respect 🤝' : ['All mine 😈', 'GG 🤝', 'Watch those third sides…'][Kit.rand(3)], null, 500);
+      }, 300);
     } else if (!scored) {
       turn = turn === 'A' ? 'B' : 'A';
     }
-    render();
+    render(id);
+    maybeCpu();
     return true;
   }
 
@@ -308,56 +294,108 @@
 
   function onEdge(id) {
     if (mode === 'local') { draw(id, turn); return; }
+    if (mode === 'cpu') { if (turn === me) draw(id, me); return; }
     if (!conn || !conn.open || turn !== me) return;
     if (draw(id, me)) send({ t: 'move', e: id, round });
+  }
+
+  /* ---------- computer ---------- */
+  function freeEdges() {
+    const out = [];
+    for (let r = 0; r <= size; r++) for (let c = 0; c < size; c++) if (!H[r][c]) out.push({ k: 'h', r, c, id: 'h-' + r + '-' + c });
+    for (let r = 0; r < size; r++) for (let c = 0; c <= size; c++) if (!V[r][c]) out.push({ k: 'v', r, c, id: 'v-' + r + '-' + c });
+    return out;
+  }
+  const setE = (e, v) => { if (e.k === 'h') H[e.r][e.c] = v; else V[e.r][e.c] = v; };
+  // how many boxes the opponent could chain-capture right after edge e
+  function giveaway(e) {
+    const drawn = [e]; setE(e, 'x');
+    let taken = 0, again = true;
+    const owned = new Set();
+    while (again) {
+      again = false;
+      for (let r = 0; r < size && !again; r++) for (let c = 0; c < size && !again; c++) {
+        if (B[r][c] || owned.has(r * 9 + c) || sides(r, c) !== 3) continue;
+        const f = [{ k: 'h', r, c }, { k: 'h', r: r + 1, c }, { k: 'v', r, c }, { k: 'v', r, c: c + 1 }].find(x => !isDrawn(x));
+        setE(f, 'x'); drawn.push(f); owned.add(r * 9 + c); taken++; again = true;
+        for (const [rr, cc] of boxesOf(f)) if (!B[rr][cc] && !owned.has(rr * 9 + cc) && closed(rr, cc)) { owned.add(rr * 9 + cc); taken++; }
+      }
+    }
+    drawn.forEach(d => setE(d, null));
+    return taken;
+  }
+  function cpuMove() {
+    const free = freeEdges();
+    const scoring = free.filter(e => boxesOf(e).some(([r, c]) => !B[r][c] && sides(r, c) === 3));
+    if (scoring.length) return scoring[Kit.rand(scoring.length)].id;
+    const safe = free.filter(e => boxesOf(e).every(([r, c]) => B[r][c] || sides(r, c) < 2));
+    if (safe.length) return safe[Kit.rand(safe.length)].id;
+    let best = null, low = 1e9;
+    for (const e of free) { const g = giveaway(e) + Math.random() * .5; if (g < low) { low = g; best = e; } }
+    return best.id;
+  }
+  function maybeCpu() {
+    clearTimeout(cpuTimer);
+    if (mode !== 'cpu' || over || turn === me) return;
+    cpuTimer = setTimeout(() => { if (mode === 'cpu' && !over && turn !== me) draw(cpuMove(), turn); }, 380 + Math.random() * 420);
   }
 
   function label(p) {
     if (mode === 'local') return p === 'A' ? 'Player 1' : 'Player 2';
     return p === me ? 'You' : ON();
   }
+  function avatar(p) {
+    if (mode === 'local') return p === 'A' ? '🙂' : '😺';
+    return p === me ? Social.me.avatar : Social.oppAvatar();
+  }
 
-  function render() {
+  function render(fresh) {
     const counts = count();
     $('nameA').textContent = label('A'); $('nameB').textContent = label('B');
+    $('avA').textContent = avatar('A'); $('avB').textContent = avatar('B');
     $('ptsA').textContent = counts.A; $('ptsB').textContent = counts.B;
+    $('left').textContent = size * size - counts.A - counts.B;
     $('plA').classList.toggle('turn', !over && turn === 'A');
     $('plB').classList.toggle('turn', !over && turn === 'B');
+    $('glow').style.background = over ? 'var(--gold)' : turn === 'A' ? 'var(--a)' : 'var(--b)';
 
-    let s;
+    let s, mine = false;
     if (over) {
       if (counts.A === counts.B) s = "It's a tie!";
       else {
         const w = counts.A > counts.B ? 'A' : 'B';
-        s = mode === 'local' ? label(w) + ' wins!' : (w === me ? 'You win!' : ON() + ' wins');
+        s = mode === 'local' ? label(w) + ' wins!' : (w === me ? 'You win! 🎉' : ON() + ' wins');
       }
-    } else if (mode === 'local') s = label(turn) + "'s turn";
-    else s = turn === me ? 'Your turn' : ON() + "'s turn…";
+    } else if (mode === 'local') { s = label(turn) + ' — draw a line'; mine = true; }
+    else if (turn === me) { s = 'Your turn — draw a line'; mine = true; }
+    else s = ON() + "'s turn";
     $('status').textContent = s;
+    $('status').classList.toggle('mine', mine);
+    $('status').classList.toggle('think', !over && !mine);
 
-    const myMove = !over && (mode === 'local' || (turn === me && conn && conn.open));
+    const myMove = !over && (mode === 'local' || (mode === 'cpu' ? turn === me : (turn === me && conn && conn.open)));
+    $('board').classList.toggle('turnA', turn === 'A'); $('board').classList.toggle('turnB', turn === 'B');
     for (const id in edgeEls) {
       const e = parse(id), el = edgeEls[id];
       const who = e.k === 'h' ? H[e.r][e.c] : V[e.r][e.c];
-      el.className = 'edge ' + e.k + (who ? ' ' + who : '') + (id === lastEdge ? ' last' : '');
+      el.className = 'edge ' + e.k + (who ? ' ' + who : '') + (id === lastEdge ? ' last' : '') + (id === fresh ? ' fresh' : '');
       el.disabled = !!who || !myMove;
     }
     for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
       const o = B[r][c], el = boxEls[r][c];
       const want = 'box' + (o ? ' ' + o : '');
-      if (el.className !== want) { el.className = want; el.textContent = o ? (mode === 'local' ? (o === 'A' ? '1' : '2') : (o === me ? 'Me' : 'F')) : ''; }
+      if (el.className !== want) { el.className = want; el.textContent = o ? avatar(o) : ''; }
     }
 
     const tot = wins.A + wins.B + wins.D;
     $('tally').textContent = tot ? 'Games won — ' + label('A') + ': ' + wins.A + ' · ' + label('B') + ': ' + wins.B + (wins.D ? ' · Ties: ' + wins.D : '') : '';
   }
 
-  // ---------- networking ----------
+  /* ---------- networking ---------- */
   function send(msg) { if (conn && conn.open) conn.send(msg); }
-  function makeCode() { let s = ''; for (const n of crypto.getRandomValues(new Uint8Array(5))) s += ALPHA[n % ALPHA.length]; return s; }
   function shareUrl(code) { const u = new URL(location.href); u.search = '?room=' + code; u.hash = ''; return u.toString(); }
 
-  // ---------- chat, reactions & names (shared social.js) ----------
+  /* ---------- chat, reactions & names (shared social.js) ---------- */
   const ON = () => Social.oppName();
   Social.profilePicker($('profileSlot'));
   Social.init({
@@ -366,6 +404,7 @@
   });
 
   function cleanup() {
+    clearTimeout(cpuTimer);
     if (joining) { joining.cancel(); joining = null; }
     Social.show(false);
     try { conn && conn.close(); } catch (e) {}
@@ -373,16 +412,23 @@
     conn = null; peer = null; mode = null;
     history.replaceState(null, '', location.pathname);
   }
-  function goLobby(msg) { cleanup(); $('lobbyMsg').textContent = msg || ''; show('lobby'); }
+  function goLobby(msg) {
+    cleanup();
+    if (msg) pickTab('online');
+    $('lobbyMsg').textContent = msg || '';
+    $('glow').style.background = '';
+    show('lobby');
+  }
 
   function host() {
+    cleanup();
     mode = 'host'; me = 'A';
-    const code = makeCode();
+    const code = GameNet.code('D');
     $('roomCode').textContent = code;
     $('waitMsg').textContent = 'Connecting…';
     show('waiting');
     peer = new Peer(PREFIX + code);
-    peer.on('open', () => { $('waitMsg').textContent = 'Waiting for your friend… (' + size + '×' + size + ' board) — keep this screen open until they join'; });
+    peer.on('open', () => { $('waitMsg').textContent = 'Waiting for your friend (' + size + '×' + size + ' board) — keep this screen open'; });
     GameNet.listen(peer, c => {   // each player's link survives drops and comes back
       if (conn && conn.open) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }); return; }
       wire(c);
@@ -390,7 +436,7 @@
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
     peer.on('error', err => {
       if (conn && conn.open) return;                 // mid-game: the link reconnects by itself
-      if (err.type === 'unavailable-id') { cleanup(); host(); return; }
+      if (err.type === 'unavailable-id') { host(); return; }
       if (err.type === 'network' || err.type === 'server-error') goLobby("Couldn't reach the connection service. Check your internet and try again.");
       else if (!conn || !conn.open) $('waitMsg').textContent = 'Connection problem: ' + err.type;
     });
@@ -400,6 +446,7 @@
   function join(code) {
     code = (code || '').trim().toUpperCase();
     if (code.length !== 5) { $('lobbyMsg').textContent = 'Enter the 5-letter room code.'; return; }
+    cleanup();
     mode = 'guest'; me = 'B';
     $('lobbyMsg').textContent = 'Joining ' + code + '…';
     peer = new Peer();
@@ -449,21 +496,27 @@
     c.on('error', () => {});
   }
 
-  // ---------- buttons ----------
+  /* ---------- buttons ---------- */
   $('createBtn').onclick = () => { $('lobbyMsg').textContent = ''; host(); };
   $('joinBtn').onclick = () => join($('codeInput').value);
   $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') join($('codeInput').value); });
   $('codeInput').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-  $('localBtn').onclick = () => { mode = 'local'; wins = { A: 0, B: 0, D: 0 }; newRound(0, size); show('game'); };
+  $('localBtn').onclick = () => { cleanup(); mode = 'local'; wins = { A: 0, B: 0, D: 0 }; newRound(0, size); show('game'); };
+  $('cpuBtn').onclick = () => {
+    cleanup(); mode = 'cpu'; me = 'A'; wins = { A: 0, B: 0, D: 0 };
+    Social.reset(); Social.setBot({ name: 'Boxy', avatar: '🤖' }); Social.show(true);
+    newRound(0, size); show('game');
+  };
 
   $('againBtn').onclick = () => {
     if (!over) return;
     const r = round + 1;
-    if (mode !== 'local') send({ t: 'again', round: r, size });
+    if (mode === 'host' || mode === 'guest') send({ t: 'again', round: r, size });
     newRound(r, size);
   };
   $('leaveBtn').onclick = () => {
-    if (mode === 'local') { mode = null; show('lobby'); return; }
+    if (mode === 'local' || mode === 'cpu') { goLobby(); return; }
+    if (!confirm('Leave this game?')) return;
     send({ t: 'bye' }); setTimeout(() => goLobby(), 150);
   };
 
@@ -481,14 +534,14 @@
   $('cancelBtn').onclick = () => goLobby();
   window.addEventListener('beforeunload', () => send({ t: 'bye' }));
 
-  // ---------- start ----------
+  /* ---------- start ---------- */
   if (typeof Peer === 'undefined') {
     $('createBtn').disabled = true; $('joinBtn').disabled = true;
-    $('lobbyMsg').textContent = 'Online play could not load. You can still play on this device.';
+    $('lobbyMsg').textContent = 'Online play could not load. You can still play on this phone.';
   }
   const roomParam = new URLSearchParams(location.search).get('room');
-  if (roomParam && typeof Peer !== 'undefined') { $('codeInput').value = roomParam.toUpperCase(); join(roomParam); }
-})();
+  if (roomParam && typeof Peer !== 'undefined') { pickTab('online'); $('codeInput').value = roomParam.toUpperCase(); join(roomParam); }
+});
 </script>
 </body>
 </html>

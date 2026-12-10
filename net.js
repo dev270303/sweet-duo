@@ -383,7 +383,16 @@
         });
       });
     },
-    get links() { return [...links]; }    // for debugging
+    get links() { return [...links]; },   // for debugging
+
+    // Room codes start with the game's letter, so a code typed on the home page finds its game.
+    GAMES: { T: 'tictactoe.html', B: 'bingo.html', D: 'dots.html', C: 'uno.html', L: 'ludo.html', S: 'snakes.html' },
+    code(letter) {
+      const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let s = letter || '';
+      for (const n of crypto.getRandomValues(new Uint8Array(5 - s.length))) s += A[n % A.length];
+      return s;
+    }
   };
   window.GameNet = GameNet;
 })();

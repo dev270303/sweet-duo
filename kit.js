@@ -226,7 +226,7 @@
         close() { dead = true; conns.forEach(c => { try { c.close(); } catch (e) {} }); conns.clear(); try { peer && peer.destroy(); } catch (e) {} }
       };
       function start() {
-        code = code5();
+        code = window.GameNet && GameNet.code ? GameNet.code(o.letter) : code5();
         peer = new Peer(o.prefix + code);
         peer.on('open', () => { if (!dead && o.onReady) o.onReady(code); });
         GameNet.listen(peer, c => {   // each player's link survives drops and comes back
@@ -427,7 +427,7 @@
       t.mine = new Set([0]);
       if (social) { social.reset(); social.setMode('online'); }
       t.room = Kit.Room.host({
-        prefix: cfg.prefix, max: nSeats - 1,
+        prefix: cfg.prefix, letter: cfg.letter, max: nSeats - 1,
         onReady(code) { t.code = code; emitRoom(); },
         onJoin(peer) {
           const i = t.seats.findIndex(s => s.kind === 'open');

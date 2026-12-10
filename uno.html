@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f14">
-<title>Last Card — Play with a friend</title>
+<title>Last Card — Game Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="social.js"></script>
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="social.js"></script>
 <style>
   :root {
     --bg: #0d0f14;
@@ -414,7 +414,7 @@
 </div>
 
 <script>
-(() => {
+addEventListener('DOMContentLoaded', () => {
   /* =========================================================
      RULES ENGINE (runs on the host, or locally vs Computer)
      ========================================================= */
@@ -1099,7 +1099,7 @@
      ========================================================= */
   const PREFIX = 'lastcard-v1-', ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function send(m) { if (conn && conn.open) conn.send(m); }
-  function makeCode() { let s = ''; for (const n of crypto.getRandomValues(new Uint8Array(5))) s += ALPHA[n % ALPHA.length]; return s; }
+  function makeCode() { return GameNet.code('C'); }
   function shareUrl(code) { const u = new URL(location.href); u.search = '?room=' + code; u.hash = ''; return u.toString(); }
 
   function resetTable() {
@@ -1268,7 +1268,7 @@
 
   // exposed for automated checks only
   window.__lastcard = { newGame, act, canPlay, viewFor };
-})();
+});
 </script>
 </body>
 </html>

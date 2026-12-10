@@ -7,10 +7,10 @@
 <title>Snakes & Ladders — Game Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="kit.js"></script>
-<script src="social.js"></script>
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="social.js"></script>
 <style>
   :root {
     --bg: #0c1a16; --panel: #13261f; --panel-2: #1a3329; --ink: #f2f7f0; --muted: #9fb5aa; --line: #24433a;
@@ -267,7 +267,7 @@
 </div>
 
 <script>
-(() => {
+addEventListener('DOMContentLoaded', () => {
   'use strict';
   const $ = id => document.getElementById(id);
   const HEX = ['#e5484d', '#3d63dd', '#f2b52e', '#b14fd6'];
@@ -415,7 +415,7 @@
   social.mountProfile($('profileSlot'));
 
   const table = Kit.Table({
-    prefix: 'gameroom-snakes-v1-',
+    prefix: 'gameroom-snakes-v1-', letter: 'S',
     social,
     game: SL,
     turnMs: 25000,
@@ -918,7 +918,7 @@
   const code = Kit.Room.param();
   if (code) { setTab('online'); $('codeInput').value = code; if (Kit.Room.available()) { $('lobbyMsg').textContent = 'Joining ' + code + '…'; table.join(code); } }
   if (!Kit.Room.available()) { $('createBtn').disabled = true; $('joinBtn').disabled = true; }
-})();
+});
 </script>
 </body>
 </html>

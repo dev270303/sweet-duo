@@ -3,278 +3,379 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ee">
-<title>Game Room — Play with a friend</title>
+<meta name="theme-color" content="#0b1020">
+<title>Game Room — play with a friend, right now</title>
+<meta name="description" content="Six games for two to four players: Ludo, Last Card, Snakes & Ladders, Bingo, Dots & Boxes and Tic Tac Toe. Play on two phones, one phone, or against the computer. No app, no sign-up.">
+<meta property="og:title" content="Game Room">
+<meta property="og:description" content="Ludo, Last Card, Snakes & Ladders and more. Send a friend a code and play — no app, no sign-up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='26' fill='%230b1020'/%3E%3Crect x='18' y='18' width='30' height='30' rx='8' fill='%23e5484d'/%3E%3Crect x='52' y='18' width='30' height='30' rx='8' fill='%232ba56a'/%3E%3Crect x='18' y='52' width='30' height='30' rx='8' fill='%233d63dd'/%3E%3Crect x='52' y='52' width='30' height='30' rx='8' fill='%23f2b52e'/%3E%3C/svg%3E">
 <script>
-  // Old tic-tac-toe invite links pointed here (?room=CODE); send them to the right page.
+  // Old tic-tac-toe invite links pointed here (?room=CODE); send them to the right game.
   (function () {
     var room = new URLSearchParams(location.search).get('room');
-    if (room) location.replace('tictactoe.html?room=' + encodeURIComponent(room));
+    if (!room) return;
+    var games = { T: 'tictactoe.html', B: 'bingo.html', D: 'dots.html', C: 'uno.html', L: 'ludo.html', S: 'snakes.html' };
+    location.replace((games[room.charAt(0).toUpperCase()] || 'tictactoe.html') + '?room=' + encodeURIComponent(room));
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f3ee;
-    --card: #ffffff;
-    --ink: #1b1a17;
-    --muted: #5f5b53;
-    --line: #d9d3c7;
-    --x: #c4471f;
-    --o: #1f5fc4;
-    --accent: #c4471f;
-    --hit: #fbe7a1;
-    --tile-a: #fdf0ea;
-    --tile-b: #eaf1fd;
-    --tile-c: #eef5ea;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #151412;
-      --card: #1f1e1b;
-      --ink: #f2efe8;
-      --muted: #aaa49a;
-      --line: #3a3833;
-      --x: #ff7a52;
-      --o: #6aa2ff;
-      --accent: #ff7a52;
-      --hit: #4a3f12;
-      --tile-a: #2a1e19;
-      --tile-b: #19212d;
-      --tile-c: #1b261a;
-    }
+    --bg: #0b1020; --panel: #141a2e; --panel-2: #1b2340; --ink: #f4f1ea; --muted: #9ba3bb; --line: #27304f;
+    --red: #e5484d; --green: #2ba56a; --gold: #f2b52e; --blue: #3d63dd; --ease: cubic-bezier(.2, .8, .2, 1);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    background: var(--bg); color: var(--ink);
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    display: flex; justify-content: center;
-    padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: 'Baloo 2', system-ui, sans-serif; overflow-x: hidden; min-height: 100dvh; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  /* the room: four soft lamps, one per Ludo colour, over a dotted table */
+  .lamps { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .lamps i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(90px); opacity: .16; animation: drift 22s ease-in-out infinite alternate; }
+  .lamps i:nth-child(1) { background: var(--red); left: -22vmax; top: -24vmax; }
+  .lamps i:nth-child(2) { background: var(--green); right: -24vmax; top: -10vmax; animation-delay: -6s; }
+  .lamps i:nth-child(3) { background: var(--blue); left: -10vmax; bottom: -30vmax; animation-delay: -12s; }
+  .lamps i:nth-child(4) { background: var(--gold); right: -20vmax; bottom: -26vmax; animation-delay: -18s; opacity: .12; }
+  @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
+  .table { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .6;
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size: 22px 22px; }
+
+  main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 18px max(26px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 28px; }
+
+  /* ---------- top ---------- */
+  .top { display: flex; align-items: center; gap: 12px; }
+  .mark { width: 42px; height: 42px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; border-radius: 13px; background: var(--panel-2); rotate: -8deg; flex: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+  .mark i { border-radius: 5px; }
+  .brand { font-weight: 800; font-size: 22px; letter-spacing: .2px; flex: 1; }
+  .again { text-decoration: none; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
+  .again:hover { border-color: var(--muted); }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 28px; align-items: center; }
+  h1 { margin: 0; font-size: clamp(44px, 7.4vw, 86px); line-height: .9; letter-spacing: -1.5px; font-weight: 800; }
+  h1 .w { display: inline-block; }
+  h1 .y { color: var(--gold); }
+  .lede { margin: 14px 0 0; font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 30ch; line-height: 1.4; }
+  .lede b { color: var(--ink); font-weight: 700; }
+
+  .joinbox { background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 28px; padding: 20px; backdrop-filter: blur(10px);
+    box-shadow: 0 30px 70px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 12px; }
+  .joinbox h2 { margin: 0; font-size: 20px; line-height: 1.1; }
+  .joinbox p { margin: 0; color: var(--muted); font-size: 15px; }
+  .slots { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .slots span { aspect-ratio: .86; border-radius: 16px; background: var(--bg); border: 2px solid var(--line); display: grid; place-items: center;
+    font-size: clamp(26px, 5vw, 34px); font-weight: 800; transition: border-color .15s, transform .2s var(--ease), background .2s; }
+  .slots span.on { border-color: var(--muted); }
+  .slots span.cur { border-color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 20%, transparent); }
+  .slots span.cur::after { content: ''; width: 3px; height: 40%; background: var(--gold); border-radius: 2px; animation: caret 1s steps(2) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .slots.ok span { border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--bg)); }
+  .slots.bad { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .slots input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; cursor: text; text-transform: uppercase; }
+  .found { min-height: 24px; font-weight: 700; font-size: 15px; color: var(--muted); }
+  .found b { color: var(--ink); }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pick a { text-decoration: none; padding: 6px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+
+  /* ---------- shelf ---------- */
+  .shelf-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: -10px; }
+  .shelf-h h2 { margin: 0; font-size: 26px; }
+  .shelf-h p { margin: 0; color: var(--muted); font-size: 15px; }
+  .shelf { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .g { grid-column: span 3; position: relative; display: flex; flex-direction: column; text-decoration: none; border-radius: 28px; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--line); transition: transform .25s var(--ease), box-shadow .25s, border-color .25s; isolation: isolate; }
+  .g.big { grid-column: span 6; }
+  .g:hover { transform: translateY(-5px) rotate(-.4deg); box-shadow: 0 24px 50px rgba(0,0,0,.45); border-color: color-mix(in srgb, var(--tint) 60%, var(--line)); }
+  .g:active { transform: scale(.98); }
+  .g .art { position: relative; height: 190px; display: grid; place-items: center; overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--tint) 34%, transparent), transparent 70%), var(--panel-2); }
+  .g.big .art { height: 230px; }
+  .g .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .g h3 { margin: 0; font-size: 25px; line-height: 1; display: flex; align-items: center; gap: 8px; }
+  .g .tag { font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--tint); color: #120c00; letter-spacing: .4px; }
+  .g p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; flex: 1; }
+  .modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .modes span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; padding: 3px 10px 3px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .modes svg { width: 15px; height: 15px; }
+  .go { position: absolute; right: 16px; top: 16px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #111;
+    font-size: 22px; font-weight: 800; transform: scale(.7); opacity: 0; transition: all .25s var(--ease); z-index: 3; }
+  .g:hover .go, .g:focus-visible .go { transform: none; opacity: 1; }
+  @media (hover: none) { .go { transform: none; opacity: 1; width: 38px; height: 38px; font-size: 19px; } }
+
+  /* --- art: Ludo --- */
+  .ludo { position: relative; width: 128px; height: 128px; border-radius: 28px; overflow: hidden; rotate: -8deg; display: grid; grid-template-columns: 1fr 1fr;
+    box-shadow: 0 20px 40px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,255,255,.12); transition: rotate .4s var(--ease); }
+  .g:hover .ludo { rotate: 4deg; }
+  .ludo .c { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 12px; background: #fffdf7; rotate: 45deg; }
+  .ludo .t { position: absolute; width: 21px; height: 21px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 5px 9px rgba(0,0,0,.4); animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-7px); } }
+  .die { position: absolute; width: 46px; height: 46px; border-radius: 11px; background: linear-gradient(145deg, #fff, #e8e4dc); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    padding: 8px; box-shadow: 0 12px 22px rgba(0,0,0,.45); animation: tumble 3.2s var(--ease) infinite; }
+  .die i { width: 7px; height: 7px; border-radius: 50%; background: #1b1a17; margin: auto; }
+  @keyframes tumble { 0%, 60% { transform: rotate(14deg); } 70% { transform: translateY(-26px) rotate(200deg); } 80% { transform: rotate(374deg); } 100% { transform: rotate(374deg); } }
+
+  /* --- art: Last Card --- */
+  .fan { position: relative; width: 200px; height: 130px; }
+  .fan span { position: absolute; left: 50%; top: 50%; width: 70px; height: 102px; margin: -51px 0 0 -35px; border-radius: 11px; display: grid; place-items: center;
+    font: 800 36px/1 'Baloo 2', sans-serif; color: #fff; box-shadow: inset 0 0 0 4px rgba(255,255,255,.9), 0 10px 22px rgba(0,0,0,.4); transition: transform .4s var(--ease); }
+  .fan .r { background: var(--red); transform: translateX(-58px) rotate(-16deg); }
+  .fan .y { background: var(--gold); color: #2a1d00; transform: translateX(58px) rotate(16deg); }
+  .fan .b { background: var(--blue); transform: translateX(-24px) rotate(-6deg) translateY(-4px); }
+  .fan .w { background: #14141b; transform: translateX(22px) rotate(6deg) translateY(-8px); z-index: 2; }
+  .fan .w i { width: 44px; height: 44px; border-radius: 50%; rotate: 45deg; background: conic-gradient(var(--red) 0 25%, var(--gold) 0 50%, var(--green) 0 75%, var(--blue) 0); }
+  .g:hover .fan .r { transform: translateX(-74px) rotate(-24deg); } .g:hover .fan .y { transform: translateX(74px) rotate(24deg); }
+  .g:hover .fan .b { transform: translateX(-30px) rotate(-10deg) translateY(-10px); } .g:hover .fan .w { transform: translateX(26px) rotate(9deg) translateY(-18px); }
+
+  /* --- art: Tic Tac Toe --- */
+  .xo { display: grid; grid-template-columns: repeat(3, 38px); gap: 6px; padding: 8px; border-radius: 20px; background: var(--bg); rotate: -5deg; box-shadow: 0 16px 30px rgba(0,0,0,.4); }
+  .xo i { height: 38px; border-radius: 9px; background: var(--panel-2); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 24px; }
+  .xo .X { color: #ff7a52; } .xo .O { color: #6aa2ff; }
+  .xo .w { background: color-mix(in srgb, var(--gold) 32%, var(--panel-2)); animation: glowc 1.6s ease-in-out infinite; }
+  @keyframes glowc { 50% { background: color-mix(in srgb, var(--gold) 55%, var(--panel-2)); } }
+
+  /* --- art: Bingo --- */
+  .bingo { display: flex; align-items: center; gap: 14px; }
+  .bingo .word { font-weight: 800; font-size: 34px; letter-spacing: 3px; line-height: 1; }
+  .bingo .word s { color: var(--red); text-decoration-thickness: 4px; }
+  .ball { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #1a1400;
+    background: radial-gradient(circle at 35% 30%, #fff6d8, var(--gold) 60%, #b07d12); box-shadow: 0 10px 22px rgba(0,0,0,.45); animation: roll 4s var(--ease) infinite; }
+  @keyframes roll { 0%, 70% { transform: none; } 80% { transform: translateY(-14px) rotate(-30deg); } 90% { transform: rotate(10deg); } }
+
+  /* --- art: Snakes --- */
+  .snk { width: 170px; filter: drop-shadow(0 16px 26px rgba(0,0,0,.45)); transition: transform .4s var(--ease); }
+  .g:hover .snk { transform: rotate(-4deg) scale(1.05); }
+
+  /* --- how it works --- */
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 24px; background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--line); }
+  .step .n { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 20px; flex: none; color: #111; }
+  .step h3 { margin: 0; font-size: 18px; line-height: 1.2; }
+  .step p { margin: 3px 0 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
+  footer { color: var(--muted); font-size: 14px; text-align: center; line-height: 1.5; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 18px; }
+    .shelf { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .g, .g.big { grid-column: span 1; }
+    .g.big { grid-column: span 2; }
+    .g .art { height: 140px; } .g.big .art { height: 180px; }
+    .how { grid-template-columns: 1fr; gap: 10px; }
   }
-  main { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 24px; }
-  header h1 { margin: 12px 0 6px; font-family: 'Archivo Black', sans-serif; font-size: clamp(34px, 8vw, 52px); line-height: 1; letter-spacing: .5px; }
-  header h1 span { color: var(--accent); }
-  header p { margin: 0; color: var(--muted); font-size: 16px; max-width: 520px; }
-
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-  .stat .v { font-size: 22px; font-weight: 700; }
-  .stat .k { font-size: 13px; color: var(--muted); }
-
-  h2 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-
-  a.tile {
-    display: flex; flex-direction: column; text-decoration: none; color: inherit;
-    background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
-    transition: transform .15s ease, box-shadow .15s ease;
+  @media (min-width: 861px) and (max-width: 1100px) { .g:not(.big) .modes span b { display: none; } }
+  @media (max-width: 520px) {
+    main { gap: 22px; padding-left: 14px; padding-right: 14px; }
+    .g .body { padding: 12px 14px 14px; }
+    .g h3 { font-size: 20px; }
+    .g p { font-size: 14px; }
+    .g:not(.big) p { display: none; }
+    .g:not(.big) .art { height: 118px; }
+    .g:not(.big) .art > * { scale: .78; }
+    .bingo { gap: 8px; } .bingo .word { font-size: 27px; letter-spacing: 1px; } .ball { width: 48px; height: 48px; font-size: 20px; }
+    .modes span { font-size: 12px; padding: 2px 8px 2px 6px; }
+    .modes span b { display: none; }
+    .shelf-h { flex-direction: column; align-items: flex-start; gap: 0; }
   }
-  a.tile:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.08); }
-  a.tile:active { transform: scale(.98); }
-  a.tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .art { aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; }
-  .art.a { background: var(--tile-a); }
-  .art.b { background: var(--tile-b); }
-  .art.c { background: var(--tile-c); }
-  .art.d { background: #12141b; }
-  .art.e { background: #0b1020; }
-  .art.f { background: #0c1a16; }
-  .ludo-art { position: relative; width: 120px; height: 120px; border-radius: 26px; overflow: hidden; rotate: -8deg; display: grid; grid-template-columns: 1fr 1fr;
-    box-shadow: 0 16px 34px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,255,255,.12); }
-  .ludo-art .q { display: block; }
-  .ludo-art .c { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 12px; background: #fffdf7; rotate: 45deg; }
-  .ludo-art .t { position: absolute; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff, 0 4px 8px rgba(0,0,0,.4); }
-  .ludo-dice { position: absolute; right: -22px; bottom: -10px; width: 42px; height: 42px; border-radius: 10px; background: #fff; rotate: 14deg;
-    box-shadow: 0 10px 20px rgba(0,0,0,.45); display: grid; grid-template: repeat(3,1fr) / repeat(3,1fr); padding: 7px; }
-  .ludo-dice i { width: 7px; height: 7px; border-radius: 50%; background: #1b1a17; margin: auto; }
-  .new-badge { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 800; letter-spacing: .5px; padding: 4px 10px; border-radius: 999px; background: #f2b52e; color: #231800; }
-  .art { position: relative; }
-  .lc { position: relative; width: 170px; height: 110px; }
-  .lc span { position: absolute; left: 50%; top: 50%; width: 62px; height: 90px; margin: -45px 0 0 -31px; border-radius: 9px;
-    display: grid; place-items: center; font: 800 34px/1 'Space Grotesk', sans-serif; color: #fff;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 8px 18px rgba(0,0,0,.35); }
-  .lc .r { background: #e5484d; transform: translateX(-48px) rotate(-14deg); }
-  .lc .y { background: #f2b52e; color: #2a1d00; transform: translateX(48px) rotate(14deg); }
-  .lc .w { background: #14141b; transform: translateY(-6px); z-index: 2; }
-  .lc .w i { width: 38px; height: 38px; border-radius: 50%; transform: rotate(45deg);
-    background: conic-gradient(#e5484d 0 25%, #f2b52e 0 50%, #2ba56a 0 75%, #3d63dd 0); }
-  .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .body h3 { margin: 0; font-size: 22px; }
-  .body p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; flex: 1; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-  .play { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 16px; min-height: 44px; }
-  .play .arrow { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: var(--bg); display: flex; align-items: center; justify-content: center; }
-
-  /* mini previews */
-  .ttt { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 5px; }
-  .ttt div { background: var(--card); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 28px; }
-  .ttt .X { color: var(--x); } .ttt .O { color: var(--o); }
-  .ttt .w { background: var(--hit); }
-  .bng { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .bng .word { font-family: 'Archivo Black', sans-serif; font-size: 26px; letter-spacing: 6px; }
-  .bng .word s { color: var(--accent); text-decoration-thickness: 3px; }
-  .bng .g { display: grid; grid-template-columns: repeat(5, 24px); gap: 3px; }
-  .bng .g div { background: var(--card); border-radius: 4px; height: 24px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: var(--muted); }
-  .bng .g .c { background: var(--hit); color: var(--ink); text-decoration: line-through; }
-
-  .how { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
-  .how ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
-  footer { color: var(--muted); font-size: 13px; text-align: center; padding-bottom: 8px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>GAME <span>ROOM</span></h1>
-    <p>Quick two-player games for you and a friend. Each of you opens it on your own phone — no app, no sign-up.</p>
-  </header>
+<div class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="table" aria-hidden="true"></div>
 
-  <section class="stats" aria-label="At a glance">
-    <div class="stat"><div class="v">6</div><div class="k">Games</div></div>
-    <div class="stat"><div class="v">2–4</div><div class="k">Players</div></div>
-    <div class="stat"><div class="v">0</div><div class="k">Sign-ups</div></div>
+<!-- mode icons, used on every card -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16h5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="7" height="12" rx="1.8"/><rect x="14.5" y="6" width="7" height="12" rx="1.8"/><path d="M10.5 10.5c1-1 2-1 3 0M10.5 13.5c1 1 2 1 3 0"/></symbol>
+</svg>
+
+<main>
+  <div class="top">
+    <span class="mark" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--green)"></i><i style="background:var(--blue)"></i><i style="background:var(--gold)"></i></span>
+    <span class="brand">Game Room</span>
+    <a class="again" id="again" href="#" hidden></a>
+  </div>
+
+  <section class="hero">
+    <div>
+      <h1><span class="w">Pull up</span> <span class="w">a chair.</span><br><span class="w y">Deal me in.</span></h1>
+      <p class="lede">Ludo, cards and old favourites for <b>two to four</b>. Each of you opens it on your own phone — <b>no app, no account</b>. Or play the computer while you wait.</p>
+    </div>
+    <div class="joinbox">
+      <h2>Got a code from a friend?</h2>
+      <p>Type it here and we'll take you to their table.</p>
+      <label class="slots" id="slots">
+        <span></span><span></span><span></span><span></span><span></span>
+        <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Room code from your friend, 5 letters">
+      </label>
+      <div class="found" id="found" aria-live="polite"></div>
+    </div>
   </section>
 
-  <h2>Pick a game</h2>
-  <section class="tiles">
-    <a class="tile" href="tictactoe.html">
-      <div class="art a" aria-hidden="true">
-        <div class="ttt">
-          <div class="X w">X</div><div class="O">O</div><div></div>
-          <div class="O">O</div><div class="X w">X</div><div></div>
-          <div></div><div class="O">O</div><div class="X w">X</div>
-        </div>
-      </div>
-      <div class="body">
-        <h3>Tic Tac Toe</h3>
-        <p>The classic. Get three in a row before your friend does. Online or pass-the-phone.</p>
-        <div class="meta"><span class="chip">2 players</span><span class="chip">~1 min</span><span class="chip">Online or same device</span></div>
-        <div class="play">Play <span class="arrow">→</span></div>
-      </div>
-    </a>
-
-    <a class="tile" href="bingo.html">
-      <div class="art b" aria-hidden="true">
-        <div class="bng">
-          <div class="word"><s>B</s><s>I</s>NGO</div>
-          <div class="g">
-            <div class="c">7</div><div class="c">19</div><div class="c">3</div><div class="c">22</div><div class="c">11</div>
-            <div>14</div><div class="c">8</div><div>25</div><div>1</div><div>16</div>
-            <div>23</div><div>2</div><div class="c">12</div><div>18</div><div>5</div>
-            <div>9</div><div>20</div><div>4</div><div class="c">24</div><div>13</div>
-            <div>6</div><div>17</div><div>21</div><div>10</div><div class="c">15</div>
-          </div>
-        </div>
-      </div>
-      <div class="body">
-        <h3>Bingo</h3>
-        <p>Shuffled 1–25 cards. Take turns calling numbers — every full line cuts a letter. First to cut B‑I‑N‑G‑O wins.</p>
-        <div class="meta"><span class="chip">2 players</span><span class="chip">~5 min</span><span class="chip">Online</span></div>
-        <div class="play">Play <span class="arrow">→</span></div>
-      </div>
-    </a>
-
-    <a class="tile" href="dots.html">
-      <div class="art c" aria-hidden="true">
-        <svg class="dnb" viewBox="0 0 150 150" width="150" height="150">
-          <rect x="21" y="21" width="48" height="48" rx="6" fill="var(--x)" opacity=".22"/>
-          <rect x="81" y="81" width="48" height="48" rx="6" fill="var(--o)" opacity=".22"/>
-          <g stroke-width="6" stroke-linecap="round">
-            <line x1="15" y1="15" x2="75" y2="15" stroke="var(--x)"/>
-            <line x1="15" y1="15" x2="15" y2="75" stroke="var(--x)"/>
-            <line x1="75" y1="15" x2="75" y2="75" stroke="var(--o)"/>
-            <line x1="15" y1="75" x2="75" y2="75" stroke="var(--x)"/>
-            <line x1="75" y1="75" x2="135" y2="75" stroke="var(--o)"/>
-            <line x1="135" y1="75" x2="135" y2="135" stroke="var(--o)"/>
-            <line x1="75" y1="75" x2="75" y2="135" stroke="var(--x)"/>
-            <line x1="75" y1="135" x2="135" y2="135" stroke="var(--o)"/>
-            <line x1="75" y1="15" x2="135" y2="15" stroke="var(--o)"/>
-          </g>
-          <g fill="var(--ink)">
-            <circle cx="15" cy="15" r="6"/><circle cx="75" cy="15" r="6"/><circle cx="135" cy="15" r="6"/>
-            <circle cx="15" cy="75" r="6"/><circle cx="75" cy="75" r="6"/><circle cx="135" cy="75" r="6"/>
-            <circle cx="15" cy="135" r="6"/><circle cx="75" cy="135" r="6"/><circle cx="135" cy="135" r="6"/>
-          </g>
-        </svg>
-      </div>
-      <div class="body">
-        <h3>Dots &amp; Boxes</h3>
-        <p>Take turns joining dots. Close the fourth side of a box to claim it and go again. Most boxes wins.</p>
-        <div class="meta"><span class="chip">2 players</span><span class="chip">~5 min</span><span class="chip">Online or same device</span></div>
-        <div class="play">Play <span class="arrow">→</span></div>
-      </div>
-    </a>
-
-    <a class="tile" href="uno.html">
-      <div class="art d" aria-hidden="true">
-        <div class="lc"><span class="r">7</span><span class="y">+2</span><span class="w"><i></i></span></div>
-      </div>
-      <div class="body">
-        <h3>Last Card</h3>
-        <p>The colour-matching card game. Skips, +2s, wilds and +4s — call “last card” before you get caught. Live chat and emoji reactions built in.</p>
-        <div class="meta"><span class="chip">2 players</span><span class="chip">~10 min</span><span class="chip">Online or vs Computer</span></div>
-        <div class="play">Play <span class="arrow">→</span></div>
-      </div>
-    </a>
-  
-    <a class="tile" href="ludo.html">
-      <div class="art e" aria-hidden="true">
-        <span class="new-badge">NEW</span>
+  <div class="shelf-h">
+    <h2>Pick a game</h2>
+    <p>Every game: invite a friend with a code, or start right away.</p>
+  </div>
+  <section class="shelf">
+    <a class="g big" href="ludo.html" data-g="L" style="--tint:var(--blue)">
+      <div class="art" aria-hidden="true">
         <div style="position:relative">
-          <div class="ludo-art">
-            <span class="q" style="background:#e5484d"></span><span class="q" style="background:#2ba56a"></span>
-            <span class="q" style="background:#3d63dd"></span><span class="q" style="background:#f2b52e"></span>
+          <div class="ludo">
+            <span style="background:var(--red)"></span><span style="background:var(--green)"></span>
+            <span style="background:var(--blue)"></span><span style="background:var(--gold)"></span>
             <span class="c"></span>
-            <span class="t" style="left:14px;top:16px;background:#e5484d"></span><span class="t" style="right:14px;top:16px;background:#2ba56a"></span>
-            <span class="t" style="left:14px;bottom:16px;background:#3d63dd"></span><span class="t" style="right:14px;bottom:16px;background:#f2b52e"></span>
+            <span class="t" style="left:15px;top:17px;background:var(--red)"></span><span class="t" style="right:15px;top:17px;background:var(--green);animation-delay:.3s"></span>
+            <span class="t" style="left:15px;bottom:17px;background:var(--blue);animation-delay:.6s"></span><span class="t" style="right:15px;bottom:17px;background:var(--gold);animation-delay:.9s"></span>
           </div>
-          <div class="ludo-dice"><i style="grid-area:1/1"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i><i style="grid-area:3/1"></i><i style="grid-area:3/3"></i></div>
+          <div class="die" style="right:-30px;bottom:-14px"><i style="grid-area:1/1"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i><i style="grid-area:3/1"></i><i style="grid-area:3/3"></i></div>
         </div>
       </div>
+      <span class="go" aria-hidden="true">→</span>
       <div class="body">
         <h3>Ludo</h3>
-        <p>The classic race home, with a real 3D dice, hopping tokens and dramatic captures. Up to 4 players — friends online, on one phone, or computer players.</p>
-        <div class="meta"><span class="chip">2–4 players</span><span class="chip">10–30 min</span><span class="chip">Online · Same phone · vs Computer</span></div>
-        <div class="play">Play <span class="arrow">→</span></div>
+        <p>Roll a six, race home, send someone back to base. A real 3D dice and hopping tokens.</p>
+        <div class="modes"><span><svg><use href="#i-net"/></svg>2–4 <b>online</b></span><span><svg><use href="#i-phone"/></svg><b>same phone</b></span><span><svg><use href="#i-cpu"/></svg><b>computer</b></span></div>
       </div>
     </a>
 
-    <a class="tile" href="snakes.html">
-      <div class="art f" aria-hidden="true">
-        <span class="new-badge">NEW</span>
-        <svg viewBox="0 0 190 150" width="190" height="150">
-          <defs><linearGradient id="dsn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9be15d"/><stop offset="1" stop-color="#2ba56a"/></linearGradient></defs>
+    <a class="g big" href="uno.html" data-g="C" style="--tint:var(--red)">
+      <div class="art" aria-hidden="true">
+        <div class="fan"><span class="r">7</span><span class="b">↺</span><span class="y">+2</span><span class="w"><i></i></span></div>
+      </div>
+      <span class="go" aria-hidden="true">→</span>
+      <div class="body">
+        <h3>Last Card</h3>
+        <p>Match the colour, stack the +2s, shout “last card” before you're caught. Bluff a +4 if you dare.</p>
+        <div class="modes"><span><svg><use href="#i-net"/></svg><b>online</b></span><span><svg><use href="#i-cpu"/></svg><b>computer</b></span></div>
+      </div>
+    </a>
+
+    <a class="g" href="snakes.html" data-g="S" style="--tint:var(--green)">
+      <div class="art" aria-hidden="true">
+        <svg class="snk" viewBox="0 0 190 150">
+          <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9be15d"/><stop offset="1" stop-color="#2ba56a"/></linearGradient></defs>
           <rect x="20" y="10" width="150" height="130" rx="18" fill="#fffaf0"/>
           <g fill="#ffe6c4"><rect x="20" y="10" width="50" height="43" rx="18"/><rect x="120" y="53" width="50" height="44"/><rect x="70" y="97" width="50" height="43"/></g>
           <g stroke="#a8692f" stroke-width="6" stroke-linecap="round"><line x1="128" y1="128" x2="150" y2="30"/><line x1="148" y1="132" x2="170" y2="34"/></g>
           <g stroke="#e0a463" stroke-width="5"><line x1="131" y1="114" x2="152" y2="118"/><line x1="136" y1="94" x2="157" y2="98"/><line x1="141" y1="74" x2="162" y2="78"/><line x1="146" y1="54" x2="167" y2="58"/></g>
-          <path d="M48 30 C 95 35, 30 70, 80 82 S 70 125, 112 124" fill="none" stroke="url(#dsn)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M48 30 C 95 35, 30 70, 80 82 S 70 125, 112 124" fill="none" stroke="url(#sg)" stroke-width="13" stroke-linecap="round"/>
           <ellipse cx="44" cy="29" rx="13" ry="10" fill="#2ba56a"/><circle cx="40" cy="25" r="3.4" fill="#fff"/><circle cx="40" cy="25" r="1.8" fill="#111"/><circle cx="40" cy="33" r="3.4" fill="#fff"/><circle cx="40" cy="33" r="1.8" fill="#111"/>
           <path d="M31 29 l-9 0 m0 0 l-4 -3 m4 3 l-4 3" stroke="#e5484d" stroke-width="2.4" stroke-linecap="round" fill="none"/>
         </svg>
       </div>
+      <span class="go" aria-hidden="true">→</span>
       <div class="body">
         <h3>Snakes &amp; Ladders</h3>
-        <p>Climb, slide and race to 100. Party mode adds shields, boosts and swaps — or tap “Surprise me” for a brand-new board every game.</p>
-        <div class="meta"><span class="chip">2–4 players</span><span class="chip">5–15 min</span><span class="chip">Online · Same phone · vs Computer</span></div>
-        <div class="play">Play <span class="arrow">→</span></div>
+        <p>Climb, slide, race to 100. Party mode adds shields and swaps; “Surprise me” deals a new board.</p>
+        <div class="modes"><span><svg><use href="#i-net"/></svg>2–4 <b>online</b></span><span><svg><use href="#i-phone"/></svg><b>same phone</b></span><span><svg><use href="#i-cpu"/></svg><b>computer</b></span></div>
+      </div>
+    </a>
+
+    <a class="g" href="bingo.html" data-g="B" style="--tint:var(--gold)">
+      <div class="art" aria-hidden="true">
+        <div class="bingo"><span class="word"><s>B</s><s>I</s>NGO</span><span class="ball">17</span></div>
+      </div>
+      <span class="go" aria-hidden="true">→</span>
+      <div class="body">
+        <h3>Bingo</h3>
+        <p>Take turns calling numbers. Every full line cuts a letter — first to B‑I‑N‑G‑O wins.</p>
+        <div class="modes"><span><svg><use href="#i-net"/></svg><b>online</b></span><span><svg><use href="#i-cpu"/></svg><b>computer</b></span></div>
+      </div>
+    </a>
+
+    <a class="g" href="dots.html" data-g="D" style="--tint:#2fd3a0">
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 150 150" width="130" height="130" style="rotate:-5deg;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))">
+          <rect width="150" height="150" rx="28" fill="#0b1020"/>
+          <rect x="31" y="31" width="38" height="38" rx="7" fill="#2fd3a0" opacity=".45"/>
+          <rect x="81" y="81" width="38" height="38" rx="7" fill="#c58bff" opacity=".45"/>
+          <g stroke-width="7" stroke-linecap="round">
+            <path d="M25 25h50M25 25v50M25 75h50M75 25v50" stroke="#2fd3a0"/>
+            <path d="M75 75h50M125 75v50M75 75v50M75 125h50M75 25h50" stroke="#c58bff"/>
+          </g>
+          <g fill="#f4f1ea"><circle cx="25" cy="25" r="6"/><circle cx="75" cy="25" r="6"/><circle cx="125" cy="25" r="6"/><circle cx="25" cy="75" r="6"/><circle cx="75" cy="75" r="6"/><circle cx="125" cy="75" r="6"/><circle cx="25" cy="125" r="6"/><circle cx="75" cy="125" r="6"/><circle cx="125" cy="125" r="6"/></g>
+        </svg>
+      </div>
+      <span class="go" aria-hidden="true">→</span>
+      <div class="body">
+        <h3>Dots &amp; Boxes</h3>
+        <p>Join the dots. Close the fourth side of a box to claim it and go again.</p>
+        <div class="modes"><span><svg><use href="#i-net"/></svg><b>online</b></span><span><svg><use href="#i-phone"/></svg><b>same phone</b></span><span><svg><use href="#i-cpu"/></svg><b>computer</b></span></div>
+      </div>
+    </a>
+
+    <a class="g" href="tictactoe.html" data-g="T" style="--tint:#ff7a52">
+      <div class="art" aria-hidden="true">
+        <div class="xo"><i class="X w">X</i><i class="O">O</i><i></i><i class="O">O</i><i class="X w">X</i><i></i><i></i><i class="O">O</i><i class="X w">X</i></div>
+      </div>
+      <span class="go" aria-hidden="true">→</span>
+      <div class="body">
+        <h3>Tic Tac Toe</h3>
+        <p>Thirty seconds a round. Try the Unbeatable computer — a draw counts as a win.</p>
+        <div class="modes"><span><svg><use href="#i-net"/></svg><b>online</b></span><span><svg><use href="#i-phone"/></svg><b>same phone</b></span><span><svg><use href="#i-cpu"/></svg><b>computer</b></span></div>
       </div>
     </a>
   </section>
 
-  <section class="how">
-    <h2>How to play with a friend</h2>
-    <ol>
-      <li>Open a game and tap <strong>Create a game</strong>.</li>
-      <li>Share the link or 5-letter code with your friend.</li>
-      <li>They open the link (or enter the code) and you're connected.</li>
-    </ol>
+  <section class="how" aria-label="How to play with a friend">
+    <div class="step"><span class="n" style="background:var(--red)">1</span><div><h3>Open a game</h3><p>Tap <b>Online</b>, then <b>Create</b>.</p></div></div>
+    <div class="step"><span class="n" style="background:var(--gold)">2</span><div><h3>Send the code</h3><p>Share the link, or read out the 5 letters.</p></div></div>
+    <div class="step"><span class="n" style="background:var(--green)">3</span><div><h3>Play</h3><p>Your friend opens the link — or types the code above.</p></div></div>
   </section>
 
-  <footer>Games connect phone-to-phone. If it won't connect, try switching one phone between Wi‑Fi and mobile data.</footer>
+  <footer>Phones connect to each other directly. If a game won't connect, switch one phone between Wi‑Fi and mobile data.</footer>
 </main>
+
+<script>
+(() => {
+  const GAMES = {
+    T: ['tictactoe.html', 'Tic Tac Toe'], B: ['bingo.html', 'Bingo'], D: ['dots.html', 'Dots & Boxes'],
+    C: ['uno.html', 'Last Card'], L: ['ludo.html', 'Ludo'], S: ['snakes.html', 'Snakes & Ladders']
+  };
+  const $ = id => document.getElementById(id);
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ---------- code entry: five slots, the first letter says which game ---------- */
+  const input = $('code'), slots = [...$('slots').querySelectorAll('span')], found = $('found');
+  let goT = null;
+  function paint() {
+    const v = input.value, focused = document.activeElement === input;
+    slots.forEach((s, i) => { s.textContent = v[i] || ''; s.classList.toggle('on', !!v[i]); s.classList.toggle('cur', focused && i === Math.min(v.length, 4) && v.length < 5); });
+  }
+  input.addEventListener('input', () => {
+    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    clearTimeout(goT);
+    $('slots').classList.remove('ok', 'bad');
+    paint();
+    const v = input.value, g = GAMES[v[0]];
+    if (!v) { found.textContent = ''; return; }
+    if (v.length < 5) { found.innerHTML = g ? 'Looks like <b>' + g[1] + '</b>…' : ''; return; }
+    if (g) {
+      $('slots').classList.add('ok');
+      found.innerHTML = 'Joining <b>' + g[1] + '</b> room ' + v + '…';
+      goT = setTimeout(() => { store.set('gameroom-last', g[0]); location.href = g[0] + '?room=' + v; }, 450);
+    } else {
+      // a code from before codes carried the game's letter: ask which game
+      found.innerHTML = 'Which game is it? <span class="pick">' + Object.values(GAMES).map(([f, n]) => '<a href="' + f + '?room=' + v + '">' + n + '</a>').join('') + '</span>';
+    }
+  });
+  input.addEventListener('focus', paint);
+  input.addEventListener('blur', paint);
+  paint();
+
+  /* ---------- remember the last game for a one-tap return ---------- */
+  document.querySelectorAll('.g').forEach(a => a.addEventListener('click', () => store.set('gameroom-last', a.getAttribute('href'))));
+  const last = store.get('gameroom-last'), lastName = Object.values(GAMES).find(([f]) => f === last);
+  if (lastName) { $('again').hidden = false; $('again').href = last; $('again').textContent = 'Back to ' + lastName[1] + ' →'; }
+})();
+</script>
 </body>
 </html>

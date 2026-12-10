@@ -500,7 +500,7 @@
         switch (msg.t) {
           case 's:hello': {
             const known = people.has(sid);
-            people.set(sid, { name: filter(msg.name).slice(0, 16) || 'Friend', avatar: AVATARS.includes(msg.avatar) ? msg.avatar : (msg.bot && typeof msg.avatar === 'string' ? msg.avatar.slice(0, 4) : '🙂'), bot: !!msg.bot });
+            people.set(sid, { name: (n => (!n || n === 'Player' ? 'Friend' : n))(filter(msg.name).slice(0, 16)), avatar: AVATARS.includes(msg.avatar) ? msg.avatar : (msg.bot && typeof msg.avatar === 'string' ? msg.avatar.slice(0, 4) : '🙂'), bot: !!msg.bot });
             if (!known && !msg.bot) sys(avatarOf(sid) + ' ' + nameOf(sid) + ' joined');
             if (!msg.reply && !msg.bot) send({ t: 's:hello', sid: me.sid, name: me.name, avatar: me.avatar, reply: true });
             paintHead();

@@ -50,9 +50,10 @@ def build(game: str) -> Path:
     (out / 'index.html').write_text(html, encoding='utf-8', newline='\n')
 
     # copy the local scripts the page loads (relative paths only)
-    for src in re.findall(r'<script src="([^":]+)"', html):
+    for src in re.findall(r'<script\b[^>]*\ssrc="([^":]+)"', html):
         if (out / src).exists():
             continue
+        (out / src).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / src, out / src)
 
     zpath = ROOT / 'dist' / f'crazygames-{game}.zip'
@@ -64,7 +65,7 @@ def build(game: str) -> Path:
     size = sum(p.stat().st_size for p in out.iterdir())
     print(f'Built {out.relative_to(ROOT)}: {", ".join(files)} ({size / 1024:.0f} KB)')
     print(f'Zip:  {zpath.relative_to(ROOT)}')
-    if not vendored.exists():
+    if PEERJS_CDN in html:
         print('Note: PeerJS still loads from unpkg.com (add vendor/peerjs.min.js to bundle it).')
     return out
 

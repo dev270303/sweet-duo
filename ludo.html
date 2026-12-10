@@ -7,11 +7,11 @@
 <title>Ludo — Game Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="kit.js"></script>
-<script src="social.js"></script>
-<script src="crazy.js"></script>
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="social.js"></script>
+<script defer src="crazy.js"></script>
 <style>
   :root {
     --bg: #0b1020; --panel: #141a2e; --panel-2: #1b2340; --ink: #f4f1ea; --muted: #9ba3bb; --line: #27304f;
@@ -263,7 +263,7 @@
 </div>
 
 <script>
-(() => {
+addEventListener('DOMContentLoaded', () => {
   'use strict';
   const $ = id => document.getElementById(id);
 
@@ -463,7 +463,7 @@
   social.mountProfile($('profileSlot'));
 
   const table = Kit.Table({
-    prefix: 'gameroom-ludo-v1-',
+    prefix: 'gameroom-ludo-v1-', letter: 'L',
     social,
     game: Ludo,
     turnMs: 30000,
@@ -971,7 +971,7 @@
     else if (!code && CG.instantMultiplayer && Kit.Room.available()) { setTab('online'); table.host({ tokens: nTokens }, nPlayers); }
     CG.onJoinRoom(c => { if (table.mode) table.leave(); joinCode(c); });
   });
-})();
+});
 </script>
 </body>
 </html>

@@ -3,212 +3,171 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ee">
-<title>Bingo — Play with a friend</title>
+<meta name="theme-color" content="#0b1020">
+<title>Bingo — Game Room</title>
+<meta name="description" content="Two-player Bingo: shuffle your 1–25 card, take turns calling numbers, first to cut B-I-N-G-O wins. Play a friend online or the computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230b1020'/%3E%3Ctext x='50' y='70' font-family='Arial Black' font-size='58' text-anchor='middle' fill='%23f2b52e'%3EB%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="social.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room.css">
+<script defer src="lib/peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="kit.js"></script>
+<script defer src="social.js"></script>
 <style>
-  :root {
-    --bg: #f6f3ee;
-    --card: #ffffff;
-    --ink: #1b1a17;
-    --muted: #5f5b53;
-    --line: #d9d3c7;
-    --accent: #c4471f;
-    --accent-soft: #fbe2d8;
-    --hit: #fbe7a1;
-    --cut: #1b1a17;
-    --btn: #1b1a17;
-    --btn-ink: #ffffff;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #151412;
-      --card: #1f1e1b;
-      --ink: #f2efe8;
-      --muted: #aaa49a;
-      --line: #3a3833;
-      --accent: #ff7a52;
-      --accent-soft: #3d2219;
-      --hit: #4a3f12;
-      --cut: #f2efe8;
-      --btn: #f2efe8;
-      --btn-ink: #151412;
-    }
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    background: var(--bg); color: var(--ink);
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    display: flex; justify-content: center;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  }
-  main { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; }
-  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-  h1 { margin: 8px 0 0; font-family: 'Archivo Black', sans-serif; font-size: 38px; letter-spacing: 1px; line-height: 1; }
-  h1 span { color: var(--accent); }
-  header a { color: var(--muted); font-size: 14px; padding: 12px 0; }
-  p.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-  button {
-    font: inherit; font-weight: 700; font-size: 16px;
-    min-height: 48px; border-radius: 12px; border: 2px solid var(--btn);
-    background: var(--btn); color: var(--btn-ink); cursor: pointer; padding: 0 16px;
-  }
-  button.ghost { background: transparent; color: var(--ink); }
-  button:disabled { opacity: .45; cursor: default; }
-  .row { display: flex; gap: 10px; }
-  .row > * { flex: 1; }
-  label { font-size: 14px; color: var(--muted); }
-  input {
-    font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
-    min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink);
-    padding: 0 14px; width: 100%;
-  }
-  input:focus { outline: none; border-color: var(--ink); }
-  .divider { text-align: center; color: var(--muted); font-size: 13px; }
-  .code { font-size: 40px; font-weight: 700; letter-spacing: 8px; text-align: center; }
-  .status { min-height: 24px; font-size: 18px; font-weight: 700; text-align: center; }
-  .note { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
-  .hidden { display: none !important; }
-  details { font-size: 14px; color: var(--muted); }
-  details summary { cursor: pointer; font-weight: 700; color: var(--ink); min-height: 32px; }
-  details ol { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  :root { --a: #f2b52e; --b: #e5484d; --glow: #f2b52e; --cutc: #e5484d; }
+  .hero h1 { letter-spacing: 4px; }
+  .hero h1 span { display: inline-block; position: relative; }
+  .hero h1 span.cut::after { content: ''; position: absolute; left: -6%; right: -6%; top: 52%; height: 7px; border-radius: 4px; background: var(--cutc);
+    transform: rotate(-14deg) scaleX(0); transform-origin: left; animation: slash .35s var(--ease) forwards; }
+  @keyframes slash { to { transform: rotate(-14deg) scaleX(1); } }
+  .hero h1 span:nth-child(odd) { color: var(--a); }
 
-  /* scoreboard */
-  .top { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
-  .prog { display: flex; flex-direction: column; gap: 2px; }
-  .prog .who { font-size: 13px; color: var(--muted); }
-  .mini { display: flex; gap: 4px; }
-  .mini span {
-    width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
-    font-family: 'Archivo Black', sans-serif; font-size: 14px; border-radius: 6px;
-    border: 1.5px solid var(--line); color: var(--muted);
-  }
-  .mini span.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .score { text-align: right; font-size: 13px; color: var(--muted); }
-  .score strong { font-size: 20px; color: var(--ink); }
-  .last { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; color: var(--muted); }
-  .last strong { font-size: 26px; color: var(--ink); min-width: 36px; text-align: center; }
+  /* top strip */
+  .opp { display: flex; flex-direction: row; align-items: center; gap: 12px; }
+  .opp .av { font-size: 30px; line-height: 1; }
+  .opp .nm { font-weight: 800; }
+  .opp .info { flex: 1; min-width: 0; }
+  .minil { display: flex; gap: 4px; margin-top: 2px; }
+  .minil span { width: 24px; height: 24px; display: grid; place-items: center; font-size: 14px; font-weight: 800; border-radius: 7px; border: 1.5px solid var(--line); color: var(--muted); transition: all .25s var(--ease); }
+  .minil span.on { background: var(--cutc); border-color: var(--cutc); color: #fff; transform: scale(1.08); }
+  .score { text-align: right; font-size: 13px; color: var(--muted); font-weight: 700; line-height: 1.2; }
+  .score strong { font-size: 22px; color: var(--ink); }
+
+  /* the call */
+  .callrow { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; }
+  .ball { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #1a1400;
+    background: radial-gradient(circle at 35% 30%, #fff6d8, var(--a) 60%, #b07d12); box-shadow: 0 8px 22px rgba(0,0,0,.4), inset 0 -4px 8px rgba(0,0,0,.2); }
+  .ball.roll { animation: ball .5s var(--ease); }
+  @keyframes ball { from { transform: translateX(-60px) rotate(-200deg) scale(.6); opacity: 0; } }
+  .callrow .by { color: var(--muted); font-weight: 700; }
 
   /* BINGO letters */
   .letters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-  .letters span {
-    position: relative; text-align: center;
-    font-family: 'Archivo Black', sans-serif; font-size: clamp(36px, 13vw, 56px); line-height: 1.1;
-    color: var(--ink);
-  }
-  .letters span.cut { color: var(--accent); }
-  .letters span.cut::after {
-    content: ''; position: absolute; left: 12%; right: 12%; top: 50%; height: 5px;
-    background: var(--accent); border-radius: 3px; transform: rotate(-12deg);
-  }
+  .letters span { position: relative; text-align: center; font-weight: 800; font-size: clamp(38px, 13vw, 58px); line-height: 1.05; color: var(--ink); transition: color .3s; }
+  .letters span.cut { color: var(--cutc); }
+  .letters span.cut::after { content: ''; position: absolute; left: 10%; right: 10%; top: 50%; height: 6px; background: var(--cutc); border-radius: 3px;
+    transform: rotate(-14deg); animation: slashin .35s var(--ease); transform-origin: left; }
+  @keyframes slashin { from { transform: rotate(-14deg) scaleX(0); } }
+  .opp { transition: border-color .25s, box-shadow .25s; }
+  .opp.turn { border-color: var(--b); box-shadow: 0 0 0 4px color-mix(in srgb, var(--b) 22%, transparent); }
 
   /* card */
-  .grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-    width: 100%; aspect-ratio: 1; background: var(--line); border-radius: 14px; padding: 6px;
-  }
-  .cell {
-    position: relative; overflow: hidden;
-    background: var(--card); border: 0; border-radius: 8px; padding: 0; min-height: 0;
-    font-size: clamp(22px, 7.5vw, 32px); font-weight: 700; color: var(--ink);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .cell:disabled { opacity: 1; cursor: default; }
-  .grid.myturn .cell:not(:disabled) { box-shadow: inset 0 0 0 2px var(--accent-soft); }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; width: 100%; aspect-ratio: 1; padding: 8px; border-radius: 24px;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .cell { position: relative; overflow: hidden; border: 0; border-radius: 14px; padding: 0; min-height: 0; background: var(--panel-2);
+    font-size: clamp(22px, 7.5vw, 32px); font-weight: 800; color: var(--ink); display: flex; align-items: center; justify-content: center;
+    transition: background .2s, transform .12s var(--ease); }
+  .cell:disabled { cursor: default; }
+  .grid.myturn .cell:not(:disabled) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--a) 45%, transparent); }
+  .grid.myturn .cell:not(:disabled):hover { background: color-mix(in srgb, var(--a) 22%, var(--panel-2)); }
+  .grid.myturn .cell:not(:disabled):active { transform: scale(.93); }
   .cell.called { color: var(--muted); }
-  .cell.called::after {
-    content: ''; position: absolute; left: 14%; right: 14%; top: 50%; height: 3px;
-    background: var(--cut); border-radius: 2px; transform: rotate(-35deg);
-  }
-  .cell.inline { background: var(--hit); }
-  .cell.just { animation: flash .5s ease-out; }
-  @keyframes flash { 0% { background: var(--accent-soft); } 100% { } }
-
-  .opp h3 { margin: 0; font-size: 15px; }
-  .grid.small .cell { font-size: clamp(14px, 4.5vw, 20px); }
+  .cell.called::after { content: ''; position: absolute; left: 16%; right: 16%; top: 50%; height: 4px; background: var(--cutc); border-radius: 2px; transform: rotate(-35deg); }
+  .cell.inline { background: color-mix(in srgb, var(--a) 30%, var(--panel-2)); color: var(--ink); }
+  .cell.just { animation: flash .7s ease-out; }
+  @keyframes flash { 0% { background: var(--a); transform: scale(1.1); } }
+  .grid.small { gap: 4px; padding: 6px; border-radius: 18px; box-shadow: none; }
+  .grid.small .cell { font-size: clamp(14px, 4.5vw, 20px); border-radius: 9px; }
+  .oppcard h3 { margin: 0; font-size: 16px; }
 </style>
 </head>
 <body>
+<div class="glow" id="glow"></div>
+<div class="dots-bg"></div>
 <main>
-  <header style="display:block">
-    <a href="./" style="display:inline-block;padding:8px 0">← All games</a>
-    <h1>BIN<span>GO</span></h1>
-    <p class="sub">Two players, two phones, no sign-up.</p>
-  </header>
-
   <!-- LOBBY -->
-  <section id="lobby" class="card">
-    <div id="profileSlot"></div>
-    <button id="createBtn">Create a game</button>
-    <div class="divider">or join a friend's game</div>
-    <label for="codeInput">Room code</label>
-    <input id="codeInput" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
-    <button id="joinBtn" class="ghost">Join</button>
-    <p id="lobbyMsg" class="note"></p>
-    <details>
+  <section id="lobby" style="display:contents">
+    <a class="back" href="./">← All games</a>
+    <header class="hero">
+      <h1 id="heroWord" aria-label="Bingo"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></h1>
+      <p>Call numbers, cut lines. First to strike B‑I‑N‑G‑O wins.</p>
+    </header>
+
+    <div class="panel" id="profileSlot"></div>
+
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="cpu" aria-selected="true">Computer</button>
+        <button role="tab" data-tab="online" aria-selected="false">Online with a friend</button>
+      </div>
+      <div class="field" data-pane="cpu">
+        <p class="note" style="text-align:left">A quick round against Bingo Bot. It plays to win.</p>
+        <button class="btn go" id="cpuBtn">Play</button>
+      </div>
+      <div class="field hidden" data-pane="online">
+        <button class="btn go" id="createBtn">Create a game</button>
+        <div class="divider">or join a friend's game</div>
+        <input id="codeInput" class="code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+        <button class="btn alt" id="joinBtn">Join</button>
+      </div>
+      <p id="lobbyMsg" class="note"></p>
+    </div>
+
+    <details class="panel how">
       <summary>How to play</summary>
       <ol>
-        <li>Each player gets their own 5×5 card with 1–25 shuffled. Shuffle until you like it, then tap Ready.</li>
-        <li>Take turns picking a number from your card. It gets cut on both cards.</li>
-        <li>Every full line you complete (row, column or diagonal) cuts one letter of B‑I‑N‑G‑O.</li>
-        <li>First to cut all five letters wins. If both finish on the same number, it's a draw.</li>
+        <li>You each get a 5×5 card with <b>1–25</b> in random order. Shuffle until you like it, then tap <b>Ready</b>.</li>
+        <li>Take turns calling a number from your card. It's cut on <b>both</b> cards.</li>
+        <li>Every full line — row, column or diagonal — cuts one letter of <b>B‑I‑N‑G‑O</b>.</li>
+        <li>First to cut all five wins. Finish on the same number and it's a draw.</li>
       </ol>
     </details>
   </section>
 
   <!-- WAITING -->
-  <section id="waiting" class="card hidden">
-    <p class="note">Share this code with your friend</p>
-    <div id="roomCode" class="code">-----</div>
-    <div class="row">
-      <button id="shareBtn">Share link</button>
-      <button id="copyBtn" class="ghost">Copy link</button>
+  <section id="waiting" class="hidden" style="display:contents">
+    <a class="back" href="./">← All games</a>
+    <div class="panel" style="margin-top:auto">
+      <p class="note">Send this code to your friend</p>
+      <div id="roomCode" class="bigcode">·····</div>
+      <div class="row">
+        <button class="btn" id="shareBtn">Share link</button>
+        <button class="btn alt" id="copyBtn">Copy link</button>
+      </div>
+      <p id="waitMsg" class="pulse">Waiting for your friend…</p>
+      <button class="btn alt" id="cancelBtn">Cancel</button>
     </div>
-    <div id="waitMsg" class="status">Waiting for your friend…</div>
-    <button id="cancelBtn" class="ghost">Cancel</button>
+    <div style="margin-bottom:auto"></div>
   </section>
 
   <!-- GAME -->
-  <section id="game" class="card hidden">
-    <div class="top">
-      <div class="prog">
-        <span class="who" id="oppProg">Friend's progress</span>
-        <div id="oppMini" class="mini"></div>
-      </div>
-      <div class="score">You <strong id="sMe">0</strong> · <strong id="sThem">0</strong> <span id="oppNm">Friend</span><br><span id="sDraw"></span></div>
+  <section id="game" class="hidden" style="display:contents">
+    <div class="topbar">
+      <button class="icon-btn" id="leaveBtn" aria-label="Leave game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="title">Bingo</div>
+      <button class="icon-btn" id="soundBtn"></button>
     </div>
-    <div id="status" class="status">&nbsp;</div>
-    <div class="letters" id="letters"></div>
+    <div class="panel opp" style="padding:12px 14px" id="oppBox">
+      <span class="av" id="oppAv">🙂</span>
+      <div class="info"><span class="nm" id="oppNm">Friend</span><div id="oppMini" class="minil" aria-label="Their progress"></div></div>
+      <div class="score">You <strong id="sMe">0</strong> – <strong id="sThem">0</strong><br><span id="sDraw"></span></div>
+    </div>
+    <div id="status" class="status" aria-live="polite">&nbsp;</div>
+    <div class="letters" id="letters" aria-label="Your letters"></div>
     <div id="grid" class="grid" role="grid" aria-label="Your bingo card"></div>
-    <div id="lastWrap" class="last hidden">Last number <strong id="lastNum">–</strong> <span id="lastBy"></span></div>
+    <div id="lastWrap" class="callrow hidden"><span class="ball" id="lastNum">–</span><span class="by" id="lastBy"></span></div>
 
-    <div id="setupRow" class="row">
-      <button id="shuffleBtn" class="ghost">Shuffle card</button>
-      <button id="readyBtn">I'm ready</button>
+    <div id="setupRow" class="foot">
+      <button class="btn alt" id="shuffleBtn">Shuffle</button>
+      <button class="btn go" id="readyBtn">I'm ready</button>
     </div>
-    <div id="overRow" class="row hidden">
-      <button id="againBtn">Play again</button>
+    <div id="overRow" class="foot hidden">
+      <button class="btn go" id="againBtn">Play again</button>
     </div>
-    <button id="leaveBtn" class="ghost">Leave</button>
-  </section>
 
-  <!-- OPPONENT CARD (revealed at the end) -->
-  <section id="oppCardWrap" class="card opp hidden">
-    <h3 id="oppCardTitle">Your friend's card</h3>
-    <div id="oppGrid" class="grid small"></div>
+    <!-- OPPONENT CARD (revealed at the end) -->
+    <div id="oppCardWrap" class="panel oppcard hidden">
+      <h3 id="oppCardTitle">Your friend's card</h3>
+      <div id="oppGrid" class="grid small"></div>
+    </div>
   </section>
 </main>
 
 <script>
-(() => {
+addEventListener('DOMContentLoaded', () => {
   const PREFIX = 'bingogame-v1-';
-  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const WORD = 'BINGO';
   // 12 lines on a 5x5 card: 5 rows, 5 columns, 2 diagonals (positions 0..24)
   const LINES = [];
@@ -224,9 +183,28 @@
   let myCard = [], oppCard = null, oppReadyRound = -1, myReady = false;
   let called = new Set(), lastCalled = null, lastBy = null;
   let scores = { me: 0, them: 0, d: 0 };
-  let resultText = '';
+  let resultText = '', cpuTimer = null, prevMine = 0, prevTheirs = 0;
 
-  // ---------- build UI ----------
+  Kit.soundButton($('soundBtn'));
+
+  /* ---------- lobby ---------- */
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  function pickTab(name) {
+    tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+    $('lobbyMsg').textContent = '';
+  }
+  tabs.forEach(b => b.onclick = () => pickTab(b.dataset.tab));
+  (async function hero() {   // the title cuts itself, letter by letter
+    const ls = [...$('heroWord').children];
+    for (;;) {
+      ls.forEach(l => l.classList.remove('cut'));
+      for (const l of ls) { await Kit.sleep(700); l.classList.add('cut'); }
+      await Kit.sleep(2200);
+    }
+  })();
+
+  /* ---------- build UI ---------- */
   const cells = [];
   for (let i = 0; i < 25; i++) {
     const b = document.createElement('button');
@@ -240,7 +218,7 @@
   const oppCells = [];
   for (let i = 0; i < 25; i++) { const d = document.createElement('div'); d.className = 'cell'; $('oppGrid').appendChild(d); oppCells.push(d); }
 
-  // ---------- game logic ----------
+  /* ---------- game logic ---------- */
   function shuffled() {
     const a = Array.from({ length: 25 }, (_, i) => i + 1);
     const rnd = crypto.getRandomValues(new Uint32Array(25));
@@ -250,17 +228,20 @@
   function validCard(c) {
     return Array.isArray(c) && c.length === 25 && new Set(c).size === 25 && c.every(n => Number.isInteger(n) && n >= 1 && n <= 25);
   }
-  function doneLines(card) {
+  function doneLines(card, set) {
     if (!card) return [];
-    return LINES.filter(l => l.every(p => called.has(card[p])));
+    set = set || called;
+    return LINES.filter(l => l.every(p => set.has(card[p])));
   }
   const other = r => (r === 'H' ? 'G' : 'H');
 
   function newSetup(r) {
+    clearTimeout(cpuTimer);
     round = r; phase = 'setup';
     myCard = shuffled(); myReady = false;
-    called = new Set(); lastCalled = null; lastBy = null; resultText = '';
+    called = new Set(); lastCalled = null; lastBy = null; resultText = ''; prevMine = 0; prevTheirs = 0;
     $('oppCardWrap').classList.add('hidden');
+    if (mode === 'cpu') { oppCard = shuffled(); oppReadyRound = r; }
     render();
   }
 
@@ -268,8 +249,9 @@
     if (phase === 'setup' && myReady && oppReadyRound === round) {
       phase = 'play';
       turn = round % 2 === 0 ? 'H' : 'G';
-      if (navigator.vibrate) navigator.vibrate(20);
+      Kit.buzz(20); Kit.sfx.turn();
       render();
+      maybeCpu();
     }
   }
 
@@ -278,22 +260,51 @@
     const mine = doneLines(myCard).length, theirs = doneLines(oppCard).length;
     if (mine >= 5 || theirs >= 5) {
       phase = 'over';
-      if (mine >= 5 && theirs >= 5) { scores.d++; resultText = 'Both got BINGO — draw!'; }
-      else if (mine >= 5) { scores.me++; resultText = 'BINGO! You win!'; }
-      else { scores.them++; resultText = ON() + ' got BINGO first'; }
-      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      if (mine >= 5 && theirs >= 5) { scores.d++; resultText = 'Both got BINGO — a draw!'; Kit.sfx.bad(); }
+      else if (mine >= 5) { scores.me++; resultText = 'BINGO! You win! 🎉'; Kit.sfx.win(); Kit.confetti(['#f2b52e', '#e5484d', '#ffffff']); }
+      else { scores.them++; resultText = ON() + ' got BINGO first'; Kit.sfx.lose(); }
+      Kit.buzz([40, 60, 40]);
+      if (mode === 'cpu') Social.botSay(mine >= 5 && theirs < 5 ? ['Nooo, one number away 😭', 'GG! Again?', 'You got lucky 🍀'][Kit.rand(3)] : ['BINGO! 😎', 'GG 🤝', 'Better luck next card'][Kit.rand(3)], null, 700);
     } else {
+      if (mine > prevMine) { Kit.sfx.power(); Kit.buzz([20, 30, 20]); }
+      else Kit.sfx.pop();
+      if (mode === 'cpu' && theirs > prevTheirs && theirs === 4) Social.botSay('One more line… 👀', null, 400);
       turn = other(turn);
     }
+    prevMine = mine; prevTheirs = theirs;
     render(n);
+    maybeCpu();
   }
 
   function onPick(i) {
-    if (phase !== 'play' || turn !== me || !conn || !conn.open) return;
+    if (phase !== 'play' || turn !== me) return;
+    if (mode !== 'cpu' && (!conn || !conn.open)) return;
     const n = myCard[i];
     if (called.has(n)) return;
-    send({ t: 'call', n, round });
+    if (mode !== 'cpu') send({ t: 'call', n, round });
     applyCall(n, me);
+  }
+
+  /* ---------- computer ---------- */
+  function cpuPick() {
+    // the number that brings its own lines closest to done, with a little noise (and a glance at yours)
+    let best = null, top = -1e9;
+    for (const n of oppCard) {
+      if (called.has(n)) continue;
+      const after = new Set(called); after.add(n);
+      const p = oppCard.indexOf(n), q = myCard.indexOf(n);
+      let s = doneLines(oppCard, after).length * 100;
+      for (const l of LINES) if (l.includes(p)) { const k = l.filter(x => after.has(oppCard[x])).length; s += k * k; }
+      for (const l of LINES) if (l.includes(q)) { const k = l.filter(x => after.has(myCard[x])).length; s -= k * k * .35; }
+      s += Math.random() * 3;
+      if (s > top) { top = s; best = n; }
+    }
+    return best;
+  }
+  function maybeCpu() {
+    clearTimeout(cpuTimer);
+    if (mode !== 'cpu' || phase !== 'play' || turn === me) return;
+    cpuTimer = setTimeout(() => { if (mode === 'cpu' && phase === 'play' && turn !== me) applyCall(cpuPick(), other(me)); }, 800 + Math.random() * 700);
   }
 
   function render(justN) {
@@ -301,7 +312,7 @@
     const inline = new Set(myLines.flat());
     const myCount = Math.min(myLines.length, 5);
     const oppCount = Math.min(doneLines(oppCard).length, 5);
-    const canPick = phase === 'play' && turn === me && conn && conn.open;
+    const canPick = phase === 'play' && turn === me && (mode === 'cpu' || (conn && conn.open));
 
     cells.forEach((c, i) => {
       const n = myCard[i];
@@ -314,18 +325,22 @@
     letterEls.forEach((el, i) => el.classList.toggle('cut', i < myCount));
     miniEls.forEach((el, i) => el.classList.toggle('on', i < oppCount));
 
-    $('oppProg').textContent = ON() + "'s progress"; $('oppNm').textContent = ON(); $('oppCardTitle').textContent = ON() + "'s card";
+    $('oppNm').textContent = ON(); $('oppAv').textContent = Social.oppAvatar(); $('oppCardTitle').textContent = ON() + "'s card";
     $('sMe').textContent = scores.me; $('sThem').textContent = scores.them;
     $('sDraw').textContent = scores.d ? scores.d + (scores.d === 1 ? ' draw' : ' draws') : '';
+    $('oppBox').classList.toggle('turn', phase === 'play' && turn !== me);
 
-    let s;
+    let s, mine = false;
     if (phase === 'setup') {
-      if (!myReady) s = 'Shuffle your card, then tap Ready';
-      else s = oppReadyRound === round ? 'Starting…' : 'Waiting for ' + ON() + ' to get ready…';
+      if (!myReady) { s = 'Shuffle your card, then tap Ready'; mine = true; }
+      else s = oppReadyRound === round ? 'Starting…' : 'Waiting for ' + ON() + ' to get ready';
     } else if (phase === 'play') {
-      s = turn === me ? 'Your turn — pick a number' : ON() + "'s turn…";
+      if (turn === me) { s = 'Your call — tap a number'; mine = true; } else s = ON() + ' is choosing';
     } else s = resultText;
     $('status').textContent = s;
+    $('status').classList.toggle('mine', mine);
+    $('status').classList.toggle('think', (phase === 'play' && turn !== me) || (phase === 'setup' && myReady && oppReadyRound !== round));
+    $('glow').style.background = phase === 'over' ? 'var(--gold)' : phase === 'play' && turn !== me ? 'var(--b)' : 'var(--a)';
 
     $('setupRow').classList.toggle('hidden', phase !== 'setup');
     $('shuffleBtn').disabled = myReady;
@@ -334,8 +349,11 @@
     $('overRow').classList.toggle('hidden', phase !== 'over');
 
     $('lastWrap').classList.toggle('hidden', lastCalled == null);
-    $('lastNum').textContent = lastCalled == null ? '–' : lastCalled;
-    $('lastBy').textContent = lastBy == null ? '' : (lastBy === me ? 'by you' : 'by ' + ON());
+    if (lastCalled != null && $('lastNum').textContent !== String(lastCalled)) {
+      $('lastNum').textContent = lastCalled;
+      $('lastNum').classList.remove('roll'); void $('lastNum').offsetWidth; $('lastNum').classList.add('roll');
+    }
+    $('lastBy').textContent = lastBy == null ? '' : (lastBy === me ? 'called by you' : 'called by ' + ON());
 
     if (phase === 'over' && oppCard) {
       const oppInline = new Set(doneLines(oppCard).flat());
@@ -348,24 +366,20 @@
     }
   }
 
-  // ---------- networking ----------
+  /* ---------- networking ---------- */
   function send(msg) { if (conn && conn.open) conn.send(msg); }
-  function makeCode() {
-    let s = '';
-    for (const n of crypto.getRandomValues(new Uint8Array(5))) s += ALPHA[n % ALPHA.length];
-    return s;
-  }
   function shareUrl(code) { const u = new URL(location.href); u.search = '?room=' + code; u.hash = ''; return u.toString(); }
 
-  // ---------- chat, reactions & names (shared social.js) ----------
+  /* ---------- chat, reactions & names (shared social.js) ---------- */
   const ON = () => Social.oppName();
   Social.profilePicker($('profileSlot'));
   Social.init({
-    send: m => send(m), shakeEl: document.querySelector('main'), anchorFor: () => $('oppMini'),
+    send: m => send(m), shakeEl: document.querySelector('main'), anchorFor: () => $('oppBox'),
     onPeer: () => { try { if (mode === 'host' || mode === 'guest') render(); } catch (e) {} }
   });
 
   function cleanup() {
+    clearTimeout(cpuTimer);
     if (joining) { joining.cancel(); joining = null; }
     Social.show(false);
     try { conn && conn.close(); } catch (e) {}
@@ -375,19 +389,22 @@
   }
   function goLobby(msg) {
     cleanup();
+    if (msg) pickTab('online');
     $('oppCardWrap').classList.add('hidden');
     $('lobbyMsg').textContent = msg || '';
+    $('glow').style.background = '';
     show('lobby');
   }
 
   function host() {
+    cleanup();
     mode = 'host'; me = 'H';
-    const code = makeCode();
+    const code = GameNet.code('B');
     $('roomCode').textContent = code;
     $('waitMsg').textContent = 'Connecting…';
     show('waiting');
     peer = new Peer(PREFIX + code);
-    peer.on('open', () => { $('waitMsg').textContent = 'Waiting for your friend… keep this screen open until they join'; });
+    peer.on('open', () => { $('waitMsg').textContent = 'Waiting for your friend — keep this screen open'; });
     GameNet.listen(peer, c => {   // each player's link survives drops and comes back
       if (conn && conn.open) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }); return; }
       wire(c);
@@ -395,7 +412,7 @@
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
     peer.on('error', err => {
       if (conn && conn.open) return;                 // mid-game: the link reconnects by itself
-      if (err.type === 'unavailable-id') { cleanup(); host(); return; }
+      if (err.type === 'unavailable-id') { host(); return; }
       if (err.type === 'network' || err.type === 'server-error') goLobby("Couldn't reach the connection service. Check your internet and try again.");
       else if (!conn || !conn.open) $('waitMsg').textContent = 'Connection problem: ' + err.type;
     });
@@ -405,6 +422,7 @@
   function join(code) {
     code = (code || '').trim().toUpperCase();
     if (code.length !== 5) { $('lobbyMsg').textContent = 'Enter the 5-letter room code.'; return; }
+    cleanup();
     mode = 'guest'; me = 'G';
     $('lobbyMsg').textContent = 'Joining ' + code + '…';
     peer = new Peer();
@@ -461,26 +479,39 @@
     c.on('error', () => {});
   }
 
-  // ---------- buttons ----------
+  /* ---------- buttons ---------- */
   $('createBtn').onclick = () => { $('lobbyMsg').textContent = ''; host(); };
   $('joinBtn').onclick = () => join($('codeInput').value);
   $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') join($('codeInput').value); });
   $('codeInput').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  $('cpuBtn').onclick = () => {
+    cleanup(); mode = 'cpu'; me = 'H'; scores = { me: 0, them: 0, d: 0 };
+    Social.reset(); Social.setBot({ name: 'Bingo Bot', avatar: '🤖' }); Social.show(true);
+    newSetup(0); show('game');
+  };
 
-  $('shuffleBtn').onclick = () => { if (phase === 'setup' && !myReady) { myCard = shuffled(); render(); } };
+  $('shuffleBtn').onclick = () => {
+    if (phase !== 'setup' || myReady) return;
+    myCard = shuffled(); render(); Kit.sfx.roll();
+    cells.forEach((c, i) => c.animate([{ transform: 'scale(.7) rotate(' + (i % 2 ? 8 : -8) + 'deg)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 260 + i * 8, easing: 'ease-out' }));
+  };
   $('readyBtn').onclick = () => {
     if (phase !== 'setup' || myReady) return;
     myReady = true;
-    send({ t: 'ready', card: myCard, round });
+    if (mode !== 'cpu') send({ t: 'ready', card: myCard, round });
     render(); maybeStart();
   };
   $('againBtn').onclick = () => {
     if (phase !== 'over') return;
     const r = round + 1;
-    send({ t: 'again', round: r });
+    if (mode !== 'cpu') send({ t: 'again', round: r });
     newSetup(r);
   };
-  $('leaveBtn').onclick = () => { send({ t: 'bye' }); setTimeout(() => goLobby(), 150); };
+  $('leaveBtn').onclick = () => {
+    if (mode === 'cpu') { goLobby(); return; }
+    if (!confirm('Leave this game?')) return;
+    send({ t: 'bye' }); setTimeout(() => goLobby(), 150);
+  };
 
   $('shareBtn').onclick = async () => {
     const code = $('roomCode').textContent, url = shareUrl(code);
@@ -496,14 +527,14 @@
   $('cancelBtn').onclick = () => goLobby();
   window.addEventListener('beforeunload', () => send({ t: 'bye' }));
 
-  // ---------- start ----------
+  /* ---------- start ---------- */
   if (typeof Peer === 'undefined') {
     $('createBtn').disabled = true; $('joinBtn').disabled = true;
-    $('lobbyMsg').textContent = "Online play couldn't load. Check your internet and refresh.";
+    $('lobbyMsg').textContent = "Online play couldn't load. You can still play the computer.";
   }
   const roomParam = new URLSearchParams(location.search).get('room');
-  if (roomParam && typeof Peer !== 'undefined') { $('codeInput').value = roomParam.toUpperCase(); join(roomParam); }
-})();
+  if (roomParam && typeof Peer !== 'undefined') { pickTab('online'); $('codeInput').value = roomParam.toUpperCase(); join(roomParam); }
+});
 </script>
 </body>
 </html>
